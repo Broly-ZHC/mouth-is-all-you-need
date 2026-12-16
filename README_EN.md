@@ -1,11 +1,12 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="voice-hub 语音台" width="100%">
+  <img src="docs/banner.svg" alt="Mouth is all you need" width="100%">
 
   <p>
     <a href="README.md">简体中文</a> &nbsp;·&nbsp; <a href="README_EN.md"><b>English</b></a>
   </p>
 
   <p>
+    <img alt="Name" src="https://img.shields.io/badge/Mouth%20is%20all%20you%20need-hands--free-ec4899">
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white">
     <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white">
     <img alt="Node.js" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodejs&logoColor=white">
@@ -13,23 +14,49 @@
     <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   </p>
 
-  <h3>Talk to whichever AI you click.</h3>
+  <h3>Free your hands. Let your mouth run your AI.</h3>
 
   <p>
-    A tiny always-on-top Windows floating window: click a button, say what you want,<br>
-    and your speech is transcribed <b>locally</b> and typed straight into the matching AI client.<br>
-    <b>No AI API calls, no audio upload, no accounts or API keys.</b>
+    In 2017, a paper called <i>Attention Is All You Need</i> kicked off the modern AI era.<br>
+    Nearly a decade later, AI can write code, edit papers and run analyses —<br>
+    yet getting it to work still means switching windows, hunting for a chat and typing.<br>
+    The AI got smart; your hands still do the chores.<br><br>
+    <b>Mouth is all you need</b> closes that last mile: all the dispatching is done with your mouth.
   </p>
 
   <p>
-    <img src="docs/screenshot-home.png" alt="voice-hub main window" width="470">
+    <img src="docs/screenshot-home.png" alt="Mouth is all you need main window" width="470">
   </p>
 </div>
 
 ---
 
-## ✨ Highlights
+## 💡 Why the name
 
+> *Attention is all you need.* — the 2017 paper that taught machines where to look.
+>
+> *Mouth is all you need.* — our point: once AI is smart enough, the only thing between you and it should be your mouth.
+
+You probably have four AIs open on your desktop: WorkBuddy, Doubao (豆包), DeepSeek and Gemini. Each is powerful, but they don't know each other and won't come to you. Every time you want one of them, you find its window, scroll to the right chat, click the input box and start typing. Five actions, five interruptions — by the time you get there, you may have forgotten what you wanted to say.
+
+**Mouth is all you need** is a tiny floating window in the corner of your screen with four big buttons, one per AI. Click a button and speak: it transcribes your voice locally, switches to the right AI and chat, delivers the words and presses send. Your hands can stay on the keyboard writing something else — or hold the coffee. **All you have to do is move your mouth.**
+
+| | Before | Now |
+|---|---|---|
+| Find the AI | glance at the taskbar, Alt+Tab | one click on a big button |
+| Find the chat | scroll the sidebar, search, recall the title | say “网申” or “流星雨” |
+| Type | click the input → type → press send | it's already sent when you finish speaking |
+| Cost | five interruptions, train of thought lost | one sentence |
+
+**Three moments**
+
+- **Mid-paragraph, you need another AI.** Your hands stay in the editor. Click 「豆包」 and say “rewrite this regex for me” — the words are already in the right chat; your eyes never left the screen.
+- **Your hands are busy.** Holding coffee, or just out of the shower. Fine — all you have to do is say it.
+- **Your mouth was faster all along.** A 5-second sentence is ~20 characters; typing it takes ten-plus seconds. The real saving isn't the seconds — it's **not being interrupted**.
+
+## ✨ What It Does
+
+- **Your mouth dispatches, your hands stay free** — finding the AI, switching chats, clicking the input, typing and sending are all handled; you just speak.
 - **Four big buttons, one for each AI** — `WorkBuddy`, `豆包` (Doubao), `DeepSeek`, `Gemini` (Antigravity). Click to start listening; recording stops automatically after ~1.5 s of silence (or click again).
 - **Local, offline speech recognition** — ships with the lightweight SenseVoice model (~229 MB, CPU-only); switch to Qwen3-ASR 0.6B / 1.7B on GPU for much better accuracy on proper nouns and mixed Chinese/English. Audio is never stored or uploaded.
 - **Models downloaded on demand, never bundled** — open **「模型」 (Models)** at the top right, pick **Light / Medium / Large**, click **「下载」 (Download)** (mirror + fallback, parallel chunks, resumable, cancellable), then **「使用」 (Use)** to switch and restart the recognizer.
@@ -102,7 +129,7 @@ npm install
 ::    Edit apps[].launch (client exe path), apps[].proc (process name) and the click position.
 
 :: 3. Start
-启动语音台.bat
+start.bat
 :: or: npm start
 ```
 
@@ -155,7 +182,7 @@ Point `asr.python` in `config.json` at that interpreter (once; switching between
 ```json
 "asr": {
   "model": "qwen3-asr-1.7b",
-  "python": "C:/path/to/voice-hub/asr_env/Scripts/python.exe",
+  "python": "C:/path/to/mouth-is-all-you-need/asr_env/Scripts/python.exe",
   "device": "cuda",
   "dtype": "bfloat16",
   "language": "Chinese",
@@ -224,7 +251,7 @@ node lib\session_match.js "在网申那个对话里" "[{\"id\":\"a\",\"title\":\
 
 Notes:
 
-- **Doubao blank screen / renderer crash**: on some versions Doubao's renderer crashes when launched with debug flags (`renderer start failure ... exit_code=5`); `--no-sandbox` works around it (already in the example `launch_args`). `--no-sandbox` disables Chromium's sandbox — your call. If you opened Doubao manually without debug flags, voice-hub will close it cleanly and relaunch it with `launch_args` before delivering or picking a chat (~10–15 s).
+- **Doubao blank screen / renderer crash**: on some versions Doubao's renderer crashes when launched with debug flags (`renderer start failure ... exit_code=5`); `--no-sandbox` works around it (already in the example `launch_args`). `--no-sandbox` disables Chromium's sandbox — your call. If you opened Doubao manually without debug flags, Mouth is all you need closes it cleanly and relaunches it with `launch_args` before delivering or picking a chat (~10–15 s).
 - **DeepSeek** behaves the same way: if it was opened manually without the debug port, the first delivery to a specific chat relaunches it with `--remote-debugging-port=9334` (nothing is lost).
 - **Gemini (Antigravity)**: use `launch_cmd` to point at your own launcher (e.g. a script that sets a proxy or keeps your login session).
 - Doubao sends with `ENTER`; if a client sends with `Ctrl+Enter`, change `send_key` to `CTRL+ENTER`; set it to `NONE` to paste without sending.
@@ -279,14 +306,14 @@ set ELECTRON_RUN_AS_NODE=& node_modules\electron\dist\electron.exe dev\fake-targ
 - **Recognition is slow / `ASR ready` never appears** — Qwen's first load takes 10–60 s; speaking meanwhile waits up to 75 s.
 - **Model download is slow or fails** — it tries `hf-mirror.com` first, then `huggingface.co`; retries resume, cancelling keeps chunks. In `models/`, hidden `.part*` files are unfinished chunks and `*.tmp` is an assembly in progress — safe to delete (forfeits resuming).
 - **Client window not found / won't launch** — check `proc` and `launch` / `launch_cmd` in `config.json`.
-- **Delivery fails with `switch_failed` / `cdp_unavailable`** — the client wasn't started with the debug port or the page isn't ready; let voice-hub relaunch it with its own flags, or wait until the client finishes loading.
+- **Delivery fails with `switch_failed` / `cdp_unavailable`** — the client wasn't started with the debug port or the page isn't ready; let it relaunch the client with its own flags, or wait until the client finishes loading.
 - **The first button-launched DeepSeek takes ~10 s to show a window** — the client itself is slow to start; this is normal.
-- **`ELECTRON_RUN_AS_NODE`** — voice-hub strips this variable when launching third-party clients so Electron apps aren't mistaken for Node scripts.
+- **`ELECTRON_RUN_AS_NODE`** — it strips this variable when launching third-party clients so Electron apps aren't mistaken for Node scripts.
 
 ## 🔐 Privacy & Security
 
 - Recognition and chat-name matching run entirely on your machine; **recordings are never stored or uploaded**. The only network access is downloading models from the mirror / Hugging Face.
-- voice-hub pastes text into a local AI client and sends it — what happens to it afterwards is governed by that client's own policies.
+- It pastes text into a local AI client and sends it — what happens to it afterwards is governed by that client's own policies.
 - `config.json` (personal paths), `aliases.json` (chat aliases), `state.json` (last selected chat titles), `logs/`, `models/`, and `asr_env/` are all ignored by `.gitignore`. **Never commit them to a public repo.**
 - Doubao's `--no-sandbox` flag disables Chromium's sandbox; evaluate whether that trade-off is acceptable for you.
 - The screenshots in `docs/screenshot-*.png` use demo data and contain no personal conversations.
@@ -294,8 +321,8 @@ set ELECTRON_RUN_AS_NODE=& node_modules\electron\dist\electron.exe dev\fake-targ
 ## 📁 Project Structure
 
 ```
-voice-hub/
-├─ 启动语音台.bat          double-click launcher (reminds you to npm install if needed)
+mouth-is-all-you-need/
+├─ start.bat               double-click launcher (reminds you to npm install if needed)
 ├─ config.example.json     config template (auto-copied to config.json on first launch)
 ├─ aliases.example.json    alias table example (copy to aliases.json)
 ├─ requirements-asr.txt    Python dependencies for the Qwen3-ASR engine
@@ -337,7 +364,7 @@ node lib\session_match.js "text" "[{\"id\":\"a\",\"title\":\"Title\"}]" "{\"a\":
 - Windows only.
 - Session reading / switching / click positions depend on each client's UI structure; major client updates may require re-calibrating `click` or fixing selectors.
 - Voice chat matching is local string / pinyin matching, not semantic (e.g. “that chat about my thesis” won't map automatically — use an alias or words from the title).
-- Depends on each client being logged in and running; voice-hub does not handle logins.
+- Depends on each client being logged in and running; it does not handle logins.
 
 ## 📄 License
 

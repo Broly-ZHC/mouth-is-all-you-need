@@ -226,7 +226,7 @@ async function asrRecognize(b64) {
   if (!asr && asrState.status === 'missing' && asrSpec().engine === 'missing') {
     return { ok: false, error: 'no_model' };
   }
-  // 模型正在加载时最多等 75 秒，避免刚开语音台就说、直接报“识别服务没准备好”
+  // 模型正在加载时最多等 75 秒，避免刚开应用就说、直接报“识别服务没准备好”
   const t0 = Date.now();
   while ((!asr || !asrReady) && Date.now() - t0 < 75000) await new Promise((r) => setTimeout(r, 200));
   return new Promise((resolve) => {
@@ -485,7 +485,7 @@ function createWindow() {
     y: wa.height - H - 10,
     frame: false, transparent: true, backgroundColor: '#00000000',
     resizable: false, maximizable: false, fullscreenable: false,
-    alwaysOnTop: true, skipTaskbar: false, title: '语音台', show: false,
+    alwaysOnTop: true, skipTaskbar: false, title: 'Mouth is all you need', show: false,
     webPreferences: {
       preload: path.join(ROOT, 'preload.js'),
       contextIsolation: true, nodeIntegration: false, sandbox: false

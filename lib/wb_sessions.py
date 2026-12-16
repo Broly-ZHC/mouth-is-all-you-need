@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-wb_sessions.py — 列出 WorkBuddy 的对话（任务）列表，供语音台「选择对话」使用。
+wb_sessions.py — 列出 WorkBuddy 的对话（任务）列表，供 Mouth is all you need「选择对话」使用。
 读的是 ~/.workbuddy/workbuddy.db 的 sessions 表（只读打开，不影响正在运行的客户端）。
 输出一行 JSON: {"ok": true, "sessions": [{"id","title","project","cwd","updated_at","automation"}]}
 用法: python wb_sessions.py [--limit 60] [--all]

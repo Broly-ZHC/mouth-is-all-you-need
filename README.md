@@ -1,11 +1,12 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="语音台 voice-hub" width="100%">
+  <img src="docs/banner.svg" alt="Mouth is all you need" width="100%">
 
   <p>
     <a href="README.md"><b>简体中文</b></a> &nbsp;·&nbsp; <a href="README_EN.md">English</a>
   </p>
 
   <p>
+    <img alt="Name" src="https://img.shields.io/badge/Mouth%20is%20all%20you%20need-hands--free-ec4899">
     <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6?logo=windows&logoColor=white">
     <img alt="Electron" src="https://img.shields.io/badge/Electron-33-47848F?logo=electron&logoColor=white">
     <img alt="Node.js" src="https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodejs&logoColor=white">
@@ -13,23 +14,49 @@
     <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
   </p>
 
-  <h3>点谁，就跟谁说话。</h3>
+  <h3>解放双手，只用嘴巴调度你的 AI。</h3>
 
   <p>
-    一个常驻桌面的 Windows 悬浮小窗：点一下按钮对着它说话，<br>
-    本地离线识别成文字，自动送进对应的 AI 客户端并发送。<br>
-    <b>不调用任何 AI API，不上传录音，不需要账号或 Key。</b>
+    2017 年，一篇叫《Attention Is All You Need》的论文开启了今天的大模型时代。<br>
+    快十年过去，AI 已经会写代码、改论文、做分析；<br>
+    可我们让它干活，还是得切窗口、翻对话、敲键盘。<br>
+    最聪明的是 AI，最忙的却是你的手。<br><br>
+    <b>Mouth is all you need</b> 想补上最后一公里：把调度 AI 这件事，全部交给你的嘴。
   </p>
 
   <p>
-    <img src="docs/screenshot-home.png" alt="语音台主界面" width="470">
+    <img src="docs/screenshot-home.png" alt="Mouth is all you need 主界面" width="470">
   </p>
 </div>
 
 ---
 
-## ✨ 功能亮点
+## 💡 为什么叫这个名字
 
+> *Attention is all you need.* —— 2017 年，那篇论文教会了机器如何“注意”。
+>
+> *Mouth is all you need.* —— 我们想说的是：当 AI 已经足够聪明，你和它之间只该隔一张嘴。
+
+你的桌面上可能同时开着四个 AI：WorkBuddy、豆包、DeepSeek、Gemini。它们各自很强，但彼此不认识，也不会主动走到你面前。每次你想找其中某一个，都要先找到它的窗口，翻到那个对话，点一下输入框，再开始打字。五个动作，五次打断——等找到地方，刚才想说什么可能已经忘了。
+
+**Mouth is all you need** 是常驻在屏幕角落的一个悬浮小窗，四个大按钮对应四个 AI。点一下按钮，说出你想说的话：它在本机把语音转成文字，自动切到你要的 AI 和对话，把话送进去，按下发送。手可以继续留在键盘上写你的东西，也可以端着咖啡——**你只需要动嘴**。
+
+| | 以前 | 现在 |
+|---|---|---|
+| 找对 AI | 抬头看任务栏，Alt+Tab 切窗口 | 点一下大按钮 |
+| 找对对话 | 翻侧栏、搜索、回忆标题 | 说一句「网申」「流星雨」 |
+| 输入 | 点输入框 → 敲键盘 → 按发送 | 说完就已经发出去了 |
+| 代价 | 五次打断，思路断线 | 一次开口 |
+
+**三个瞬间**
+
+- **写到一半，想起要问另一个 AI。** 手还停在编辑器里，点一下「豆包」，说「这个正则帮我改写一下」——文字已经出现在对应对话里，视线没有离开过屏幕。
+- **手上正忙。** 端着咖啡，或者刚洗完手。没关系，你要做的只是开口说一句。
+- **嘴本来就比手快。** 说一句 5 秒的话大约二十个字，敲出来要十几秒。更值钱的不是省下的那几秒，而是**不用再被打断**。
+
+## ✨ 它能做什么
+
+- **嘴巴调度，双手自由** — 找 AI、切对话、点输入框、打字、按发送，全部交给它；你只负责开口。
 - **四个大按钮，点谁发谁** — `WorkBuddy`、`豆包`、`DeepSeek`、`Gemini`（Antigravity）。点一下立刻开始听，停顿约 1.5 秒自动结束（再点一下也能手动结束）。
 - **本地离线语音识别** — 默认轻量 SenseVoice（约 229 MB，CPU 即可）；可切换 Qwen3-ASR 0.6B / 1.7B 走 GPU 识别，专有名词、中英混说更准。录音不保存、不上传。
 - **模型按需下载，不随仓库分发** — 右上角「模型」面板里选 **轻量 / 中等 / 大**，点「下载」即可（镜像加速、分片并行、断点续传、可取消）；下载完点「使用」自动切换并重启识别服务。
@@ -102,7 +129,7 @@ npm install
 ::    按本机情况修改 apps[].launch（客户端 exe 路径）、apps[].proc（进程名）和 click 点击位置
 
 :: 3. 启动
-启动语音台.bat
+start.bat
 :: 或者： npm start
 ```
 
@@ -155,7 +182,7 @@ asr_env\Scripts\pip install -r requirements-asr.txt
 ```json
 "asr": {
   "model": "qwen3-asr-1.7b",
-  "python": "C:/path/to/voice-hub/asr_env/Scripts/python.exe",
+  "python": "C:/path/to/mouth-is-all-you-need/asr_env/Scripts/python.exe",
   "device": "cuda",
   "dtype": "bfloat16",
   "language": "Chinese",
@@ -224,14 +251,14 @@ node lib\session_match.js "在网申那个对话里" "[{\"id\":\"a\",\"title\":\
 
 注意事项：
 
-- **豆包白屏 / 渲染进程崩溃**：部分版本的豆包带调试参数启动时渲染进程会崩（`renderer start failure ... exit_code=5`），加 `--no-sandbox` 可以绕开（示例配置的 `launch_args` 已包含）。`--no-sandbox` 会关闭 Chromium 沙箱隔离，请自行评估。如果你手动打开的豆包没带调试参数，语音台会在投递 / 选对话时先正常关掉它，再按 `launch_args` 重开（约 10~15 秒）。
+- **豆包白屏 / 渲染进程崩溃**：部分版本的豆包带调试参数启动时渲染进程会崩（`renderer start failure ... exit_code=5`），加 `--no-sandbox` 可以绕开（示例配置的 `launch_args` 已包含）。`--no-sandbox` 会关闭 Chromium 沙箱隔离，请自行评估。如果你手动打开的豆包没带调试参数，它会在投递 / 选对话时先正常关掉豆包，再按 `launch_args` 重开（约 10~15 秒）。
 - **DeepSeek** 同理：手动打开没带调试端口时，第一次对指定对话发送会自动重开一次并带上 `--remote-debugging-port=9334`（会话记录不会丢）。
 - **Gemini（Antigravity）** 的路径可以通过 `launch_cmd` 指向你自己的启动脚本（例如带代理、保持登录态的命令脚本）。
 - 豆包发送键为 `ENTER`；若某个客户端用 `Ctrl+Enter` 发送，把 `send_key` 改成 `CTRL+ENTER`；只想粘贴不发送设为 `NONE`。
 
 ## ⚙️ 配置说明（`config.json`）
 
-首次启动会自动从 `config.example.json` 复制。修改后：按钮 / 点击位置 / 会话列表立即生效（每次现读），顶层 `hotkey`、`node`、`python`、`asr` 需要重启语音台；在「模型」面板里切换模型会自动更新 `asr.model`。
+首次启动会自动从 `config.example.json` 复制。修改后：按钮 / 点击位置 / 会话列表立即生效（每次现读），顶层 `hotkey`、`node`、`python`、`asr` 需要重启应用；在「模型」面板里切换模型会自动更新 `asr.model`。
 
 顶层字段：
 
@@ -279,14 +306,14 @@ set ELECTRON_RUN_AS_NODE=& node_modules\electron\dist\electron.exe dev\fake-targ
 - **识别很慢 / 一直没出现 `ASR ready`**：Qwen 首次加载需要十几秒到一分钟；期间点按钮说话最多等 75 秒。
 - **模型下载慢或失败**：默认先走 `hf-mirror.com`，失败自动换 `huggingface.co`；下载失败重试会续传，取消后分片保留。`models/` 下以 `.` 开头的 `.part*` 是未完成分片，以 `.tmp` 结尾的是拼装中的文件，可安全删除（等于放弃续传）。
 - **找不到客户端窗口 / 启动失败**：检查 `config.json` 里 `proc`、`launch` / `launch_cmd` 路径。
-- **发送失败 `switch_failed` / `cdp_unavailable`**：客户端没带调试端口或页面没就绪；先按上文让语音台用自己的参数重开一次，或等客户端加载完再试。
+- **发送失败 `switch_failed` / `cdp_unavailable`**：客户端没带调试端口或页面没就绪；先按上文让它用自己的参数重开一次，或等客户端加载完再试。
 - **首次通过按钮启动 DeepSeek 约 10 秒才出窗口**：客户端启动本身较慢，属正常。
-- **`ELECTRON_RUN_AS_NODE`**：启动第三方客户端时语音台会清掉这个环境变量，避免 Electron 客户端被误当成 Node 脚本直接退出。
+- **`ELECTRON_RUN_AS_NODE`**：启动第三方客户端时它会清掉这个环境变量，避免 Electron 客户端被误当成 Node 脚本直接退出。
 
 ## 🔐 隐私与安全
 
 - 语音识别、对话名称匹配全部在本机完成，**录音不保存、不上传**；只有下载模型时会访问模型镜像 / 官方站点。
-- 语音台会把文字粘贴到本机 AI 客户端里发送——发出去的内容由对应客户端按其自身规则处理。
+- 它会把文字粘贴到本机 AI 客户端里发送——发出去的内容由对应客户端按其自身规则处理。
 - `config.json`（个人路径）、`aliases.json`（对话别名）、`state.json`（上次选的对话标题）、`logs/`、`models/`、`asr_env/` 都已在 `.gitignore` 里排除，**不要提交到公开仓库**。
 - 豆包的 `--no-sandbox` 参数会关闭 Chromium 沙箱，请自行评估是否接受。
 - 仓库里的 `docs/screenshot-*.png` 是演示数据界面截图，不含个人对话信息。
@@ -294,8 +321,8 @@ set ELECTRON_RUN_AS_NODE=& node_modules\electron\dist\electron.exe dev\fake-targ
 ## 📁 目录结构
 
 ```
-voice-hub/
-├─ 启动语音台.bat          双击启动（缺依赖时会提示 npm install）
+mouth-is-all-you-need/
+├─ start.bat               双击启动（缺依赖时会提示 npm install）
 ├─ config.example.json     配置模板（首次启动自动复制为 config.json）
 ├─ aliases.example.json    对话别名表示例（复制为 aliases.json 使用）
 ├─ requirements-asr.txt    Qwen3-ASR Python 引擎依赖
@@ -337,7 +364,7 @@ node lib\session_match.js "文本" "[{\"id\":\"a\",\"title\":\"标题\"}]" "{\"a
 - 仅支持 Windows。
 - 四个客户端的会话读取 / 切换 / 点击位置依赖各自客户端的界面结构，客户端大版本更新后可能需要重新校准 `click` 或修复选择器。
 - 语音选对话的匹配是本地字符串 / 拼音匹配，不理解语义（例如“那个聊毕业设计的对话”不会自动联想到；请用别名或标题里的词）。
-- 依赖各客户端本身的登录 / 可用状态；语音台不处理登录。
+- 依赖各客户端本身的登录 / 可用状态；它不处理登录。
 
 ## 📄 License
 

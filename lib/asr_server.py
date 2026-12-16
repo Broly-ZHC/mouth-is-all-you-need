@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""语音台本地语音识别服务（Qwen3-ASR，GPU / CPU）：stdin 收任务（JSON 行），stdout 回结果。
+"""Mouth is all you need 本地语音识别服务（Qwen3-ASR，GPU / CPU）：stdin 收任务（JSON 行），stdout 回结果。
 
 任务: {id, cmd:"recognize", b64:"<Float32 PCM 16k mono base64>"}
 结果: {id, ok:true, text:"...", ms:123} / {id, ok:false, error:"..."}
 启动完成后输出 {"ready": true}。
 
 调试单独运行:
-  asr_env/Scripts/python.exe lib/asr_server.py --model models/qwen3-asr-1.7b --context "语音台,豆包"
+  asr_env/Scripts/python.exe lib/asr_server.py --model models/qwen3-asr-1.7b --context "语音台,豆包,Mouth is all you need"
 """
 import argparse
 import base64
