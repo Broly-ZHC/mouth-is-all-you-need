@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300" role="img" aria-label="语音台工作流程">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,1 L8,5 L0,9 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1118" height="298" rx="18" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+
+  <text x="38" y="46" class="t" font-size="16" font-weight="700" fill="#2563eb">工作流程</text>
+  <text x="130" y="46" class="t" font-size="13" fill="#94a3b8">点一下 → 说话 → 本地识别 → 自动送进 AI 客户端</text>
+
+  <!-- 卡片 1 -->
+  <rect x="38" y="72" width="180" height="132" rx="14" fill="#ffffff" stroke="#dbe3ee" stroke-width="1.5"/>
+  <circle cx="64" cy="98" r="13" fill="#2563eb"/>
+  <text x="64" y="103" class="t" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+  <text x="86" y="103" class="t" font-size="17" font-weight="700" fill="#0f172a">说话</text>
+  <text x="54" y="138" class="t" font-size="13" fill="#475569">点大按钮，直接说</text>
+  <text x="54" y="158" class="t" font-size="13" fill="#475569">点「选对话」先挑对话</text>
+  <text x="54" y="182" class="t" font-size="11.5" fill="#94a3b8">停顿约 1.5 秒自动结束</text>
+
+  <!-- 卡片 2 -->
+  <rect x="250" y="72" width="180" height="132" rx="14" fill="#ffffff" stroke="#dbe3ee" stroke-width="1.5"/>
+  <circle cx="276" cy="98" r="13" fill="#2563eb"/>
+  <text x="276" y="103" class="t" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+  <text x="298" y="103" class="t" font-size="17" font-weight="700" fill="#0f172a">本地离线识别</text>
+  <text x="266" y="138" class="t" font-size="13" fill="#475569">SenseVoice / Qwen3-ASR</text>
+  <text x="266" y="158" class="t" font-size="13" fill="#475569">录音不保存、不上传</text>
+  <text x="266" y="182" class="t" font-size="11.5" fill="#94a3b8">不调用任何 AI API</text>
+
+  <!-- 卡片 3 -->
+  <rect x="462" y="72" width="180" height="132" rx="14" fill="#ffffff" stroke="#dbe3ee" stroke-width="1.5"/>
+  <circle cx="488" cy="98" r="13" fill="#2563eb"/>
+  <text x="488" y="103" class="t" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+  <text x="510" y="103" class="t" font-size="17" font-weight="700" fill="#0f172a">对话匹配（可选）</text>
+  <text x="478" y="138" class="t" font-size="13" fill="#475569">别名 / 标题 / 拼音容错</text>
+  <text x="478" y="158" class="t" font-size="13" fill="#475569">多候选时编号复听</text>
+  <text x="478" y="182" class="t" font-size="11.5" fill="#94a3b8">纯本地匹配，不联网</text>
+
+  <!-- 卡片 4 -->
+  <rect x="674" y="72" width="180" height="132" rx="14" fill="#ffffff" stroke="#dbe3ee" stroke-width="1.5"/>
+  <circle cx="700" cy="98" r="13" fill="#2563eb"/>
+  <text x="700" y="103" class="t" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+  <text x="722" y="103" class="t" font-size="17" font-weight="700" fill="#0f172a">自动投递</text>
+  <text x="690" y="138" class="t" font-size="13" fill="#475569">激活客户端窗口</text>
+  <text x="690" y="158" class="t" font-size="13" fill="#475569">点输入框 → 粘贴 → 回车</text>
+  <text x="690" y="182" class="t" font-size="11.5" fill="#94a3b8">没开的客户端会自动拉起</text>
+
+  <!-- 卡片 5 -->
+  <rect x="886" y="72" width="196" height="132" rx="14" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <circle cx="912" cy="98" r="13" fill="#4f46e5"/>
+  <text x="912" y="103" class="t" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+  <text x="934" y="103" class="t" font-size="17" font-weight="700" fill="#312e81">AI 客户端</text>
+  <text x="902" y="138" class="t" font-size="13" fill="#3730a3">WorkBuddy · 豆包</text>
+  <text x="902" y="158" class="t" font-size="13" fill="#3730a3">DeepSeek · Gemini</text>
+  <text x="902" y="182" class="t" font-size="11.5" fill="#6d28d9">文字进入你已打开的对话</text>
+
+  <!-- 箭头 -->
+  <line x1="220" y1="138" x2="246" y2="138" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="432" y1="138" x2="458" y2="138" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="644" y1="138" x2="670" y2="138" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="856" y1="138" x2="882" y2="138" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <text x="560" y="250" class="t" font-size="13" fill="#64748b" text-anchor="middle">录音不落盘 · 识别与对话匹配全部在本机完成 · 只有下载模型时才会访问模型镜像 / 官方站点</text>
+</svg>
