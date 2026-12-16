@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>语音台</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="panel">
+  <div id="head">
+    <div class="brand"><span class="dot" id="dot"></span><span>语音台</span></div>
+    <div class="tools">
+      <button id="btnModels" title="选择 / 下载本地语音识别模型（轻量 / 中等 / 大）">模型</button>
+      <button id="btnCfg" title="打开 config.json 修改按钮和点击位置">配置</button>
+      <button id="btnMin" title="最小化">—</button>
+      <button id="btnQuit" title="退出">×</button>
+    </div>
+  </div>
+  <div id="picker" hidden>
+    <div class="pk-head">
+      <input id="pkSearch" type="text" placeholder="说对话名 / 别名，或搜索标题…" autocomplete="off" spellcheck="false" />
+      <button id="pkVoice" title="点一下，直接说出对话名或别名">说名字</button>
+      <button id="pkClose" title="返回 (Esc)">返回</button>
+    </div>
+    <div id="pkList"></div>
+    <div id="pkFoot">说出对话名或别名（如「网申」），也可以 ↑↓ 选择 · Enter 确认 · Esc 返回</div>
+  </div>
+  <div id="models" hidden>
+    <div class="md-head">
+      <div class="md-title">语音识别模型</div>
+      <button id="mdDir" title="打开模型文件夹">目录</button>
+      <button id="mdClose" title="返回 (Esc)">返回</button>
+    </div>
+    <div id="mdList"></div>
+    <div id="mdFoot">选一个模型点「下载」（不用提前下好）· 下载完点「使用」切换，识别服务会自动重启</div>
+  </div>
+  <div id="home">
+    <div id="bar">
+      <span id="runningText">正在检查已开启的 AI…</span>
+      <button id="btnCloseAll" title="关闭正在运行的其他 AI 客户端（不影响 WorkBuddy）" disabled>全部关闭</button>
+    </div>
+    <div id="apps"></div>
+    <div id="status"><span id="statusText">点大按钮说话；点「选对话」后直接说名字或点选</span></div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

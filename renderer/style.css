@@ -1,0 +1,197 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1b1b1f;
+  --muted: #7a7a85;
+  --line: rgba(0, 0, 0, 0.10);
+  --btn: #f2f2f5;
+  --btn-fg: #1b1b1f;
+  --accent: #2f6bff;
+  --accent-bg: #eaf0ff;
+  --warn: #b7791f;
+  --warn-bg: #fdf3dc;
+  --ok: #1f9254;
+  --ok-bg: #e6f6ec;
+  --err: #c9372c;
+  --err-bg: #fdecea;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e22;
+    --fg: #f2f2f5;
+    --muted: #9a9aa5;
+    --line: rgba(255, 255, 255, 0.12);
+    --btn: #2b2b31;
+    --btn-fg: #f2f2f5;
+    --accent: #7aa2ff;
+    --accent-bg: #24304d;
+    --warn: #f0c36b;
+    --warn-bg: #3d3220;
+    --ok: #6fd394;
+    --ok-bg: #1e3a2a;
+    --err: #ff8a80;
+    --err-bg: #40201e;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+body { font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; color: var(--fg); user-select: none; }
+#panel {
+  margin: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 8px 12px 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+#head { display: flex; align-items: center; justify-content: space-between; height: 22px; -webkit-app-region: drag; margin-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); transition: background 0.2s; }
+.dot.listening { background: var(--warn); animation: pulse 1.1s ease-in-out infinite; }
+.dot.busy { background: var(--warn); }
+@keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
+.tools { display: flex; gap: 4px; -webkit-app-region: no-drag; }
+.tools button {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 12px; line-height: 20px; padding: 0 6px; border-radius: 6px; cursor: pointer;
+}
+.tools button:hover { background: var(--btn); color: var(--fg); }
+#bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 20px; margin: -3px 0 7px; -webkit-app-region: no-drag; }
+#runningText { flex: 1; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#btnCloseAll {
+  flex: none; border: 1px solid var(--err); background: var(--err-bg); color: var(--err);
+  font-family: inherit; font-size: 11px; line-height: 16px; padding: 1px 10px; border-radius: 7px; cursor: pointer;
+  transition: opacity 0.15s, transform 0.08s;
+}
+#btnCloseAll:active { transform: scale(0.96); }
+#btnCloseAll:disabled { border-color: var(--line); background: var(--btn); color: var(--muted); opacity: 0.65; cursor: default; }
+#apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* 默认=待命：绿色 */
+.app-btn {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  border: 1px solid var(--ok);
+  background: var(--ok-bg); color: var(--ok);
+  border-radius: 11px; padding: 8px 4px 7px; cursor: pointer; text-align: center;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+  font-family: inherit;
+}
+.app-btn.simple { justify-content: center; }
+.app-btn:active { transform: scale(0.97); }
+.app-btn .nm { font-size: 13px; font-weight: 600; line-height: 18px; color: var(--ok); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-btn .st { font-size: 11px; line-height: 15px; color: var(--ok); opacity: 0.9; margin-top: 1px; }
+.app-btn .tg {
+  font-size: 10px; line-height: 14px; margin-top: 2px; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.app-btn .tg.has { color: var(--accent); font-weight: 600; }
+/* 大按钮里的小按钮：选对话 */
+.app-btn .pick {
+  margin-top: 5px; height: 18px; width: 100%;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--fg);
+  font-family: inherit; font-size: 10px; line-height: 16px; padding: 0 2px;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: border-color 0.15s, color 0.15s, background 0.15s, opacity 0.15s;
+}
+.app-btn .pick:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.app-btn .pick:active { transform: scale(0.97); }
+.app-btn.listening .pick, .app-btn.busy .pick { opacity: 0.5; }
+.app-btn.listening .tg, .app-btn.busy .tg { color: var(--warn); opacity: 0.9; }
+.app-btn.ok .tg { color: var(--ok); }
+.app-btn.err .tg { color: var(--err); }
+/* 忙：正在听/识别中/发送中 = 黄色 */
+.app-btn.listening, .app-btn.busy { background: var(--warn-bg); border-color: var(--warn); }
+.app-btn.listening .nm, .app-btn.busy .nm,
+.app-btn.listening .st, .app-btn.busy .st { color: var(--warn); opacity: 1; }
+.app-btn.ok { background: var(--ok-bg); border-color: var(--ok); }
+.app-btn.ok .nm, .app-btn.ok .st { color: var(--ok); opacity: 1; }
+/* 异常/挂掉：红色 */
+.app-btn.err { background: var(--err-bg); border-color: var(--err); }
+.app-btn.err .nm, .app-btn.err .st { color: var(--err); opacity: 1; }
+#status { margin-top: 8px; height: 18px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status.err { color: var(--err); }
+#status.ok { color: var(--ok); }
+
+/* ---------- 对话选择面板 ---------- */
+#home[hidden], #picker[hidden], #models[hidden] { display: none !important; }
+#picker { display: flex; flex-direction: column; height: calc(100vh - 60px); -webkit-app-region: no-drag; }
+.pk-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex: none; }
+#pkSearch {
+  flex: 1; height: 28px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--btn); color: var(--fg); font-family: inherit; font-size: 12px;
+  padding: 0 9px; outline: none;
+}
+#pkSearch:focus { border-color: var(--accent); background: var(--bg); }
+#pkClose, #pkVoice {
+  height: 28px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 8px; font-size: 12px; padding: 0 10px; cursor: pointer; font-family: inherit; flex: none;
+}
+#pkClose:hover, #pkVoice:hover { background: var(--btn); color: var(--fg); }
+#pkVoice { border-color: var(--accent); color: var(--accent); }
+#pkVoice:hover { background: var(--accent-bg); color: var(--accent); }
+#pkVoice.rec { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
+.pk-a {
+  display: inline-block; margin-right: 5px; padding: 0 5px; border-radius: 5px;
+  border: 1px solid var(--accent); background: var(--accent-bg); color: var(--accent);
+  font-size: 10px; font-weight: 600; line-height: 15px; vertical-align: 1px;
+}
+#pkList { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px; }
+#pkList::-webkit-scrollbar { width: 6px; }
+#pkList::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.pk-row {
+  position: relative; display: flex; flex-direction: column; padding: 7px 28px 7px 10px;
+  border-radius: 9px; cursor: pointer; border: 1px solid transparent; margin-bottom: 4px;
+}
+.pk-row:hover { background: var(--btn); }
+.pk-row.active { background: var(--accent-bg); border-color: var(--accent); }
+.pk-row.current { border-bottom: 1px dashed var(--line); border-radius: 9px 9px 4px 4px; margin-bottom: 6px; }
+.pk-row.current .pk-t { color: var(--accent); }
+.pk-row .pk-t { font-size: 12px; font-weight: 600; color: var(--fg); line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-row .pk-s { font-size: 10px; color: var(--muted); line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-row .pk-ck { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: var(--ok); font-size: 13px; font-weight: 700; }
+.pk-empty { padding: 22px 8px; text-align: center; font-size: 12px; color: var(--muted); }
+#pkFoot { flex: none; margin-top: 4px; font-size: 10px; color: var(--muted); text-align: center; line-height: 14px; }
+
+/* ---------- 语音识别模型面板 ---------- */
+#models { display: flex; flex-direction: column; height: calc(100vh - 60px); -webkit-app-region: no-drag; }
+.md-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex: none; }
+.md-title { flex: 1; font-size: 12px; font-weight: 600; color: var(--fg); }
+#mdDir, #mdClose {
+  height: 26px; border: 1px solid var(--line); background: transparent; color: var(--muted);
+  border-radius: 8px; font-size: 12px; padding: 0 10px; cursor: pointer; font-family: inherit; flex: none;
+}
+#mdDir:hover, #mdClose:hover { background: var(--btn); color: var(--fg); }
+#mdList { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px; }
+#mdList::-webkit-scrollbar { width: 6px; }
+#mdList::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+.md-card { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px 9px; margin-bottom: 7px; background: var(--bg); }
+.md-card.selected { border-color: var(--accent); background: var(--accent-bg); }
+.md-row1 { display: flex; align-items: center; gap: 6px; }
+.md-tier { flex: none; font-size: 10px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--line); color: var(--muted); }
+.md-tier.light { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
+.md-tier.medium { color: var(--accent); border-color: var(--accent); background: var(--accent-bg); }
+.md-tier.large { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
+.md-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-btn {
+  flex: none; height: 24px; border-radius: 7px; border: 1px solid var(--accent);
+  background: var(--accent-bg); color: var(--accent);
+  font-family: inherit; font-size: 11px; font-weight: 600; padding: 0 11px; cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s;
+}
+.md-btn:active { transform: scale(0.96); }
+.md-btn.danger { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.md-btn.ghost { border-color: var(--line); background: var(--btn); color: var(--fg); font-weight: 400; }
+.md-btn:disabled { opacity: 0.55; cursor: default; }
+.md-used { flex: none; font-size: 11px; font-weight: 600; color: var(--ok); white-space: nowrap; }
+.md-desc { margin-top: 5px; font-size: 11px; line-height: 15px; color: var(--muted); }
+.md-state { margin-top: 4px; font-size: 10px; line-height: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.md-state.warn { color: var(--warn); }
+.md-state.err { color: var(--err); }
+.md-state.ok { color: var(--ok); }
+.md-prog { margin-top: 5px; height: 5px; border-radius: 3px; background: var(--btn); overflow: hidden; }
+.md-prog > i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width 0.25s linear; }
+#mdFoot { flex: none; margin-top: 2px; font-size: 10px; color: var(--muted); text-align: center; line-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mdFoot.err { color: var(--err); }
+#mdFoot.ok { color: var(--ok); }
+#mdFoot.warn { color: var(--warn); }

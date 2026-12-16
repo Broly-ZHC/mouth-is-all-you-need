@@ -1,0 +1,66 @@
+{
+  "hotkey": "Control+Alt+Space",
+  "node": "",
+  "python": "",
+  "asr": {
+    "model": "sensevoice",
+    "python": "",
+    "device": "cuda",
+    "dtype": "bfloat16",
+    "language": "Chinese",
+    "context": "Vocabulary: WorkBuddy, DeepSeek, 豆包, Gemini, Antigravity, Electron, Python, Node.js, SenseVoice, Qwen3-ASR"
+  },
+  "apps": [
+    {
+      "id": "workbuddy",
+      "name": "WorkBuddy",
+      "proc": "WorkBuddy-app.exe",
+      "launch": "C:/Path/To/WorkBuddy.exe",
+      "click": { "rx": 0.5, "fromBottom": 105 },
+      "send_key": "ENTER",
+      "closable": false,
+      "sessions": "workbuddy"
+    },
+    {
+      "id": "doubao",
+      "name": "豆包",
+      "proc": "Doubao.exe",
+      "launch": "C:/Path/To/Doubao/app/Doubao.exe",
+      "launch_args": ["--no-sandbox", "--remote-debugging-port=9335", "--remote-allow-origins=*"],
+      "click": { "rx": 0.618, "fromBottom": 89 },
+      "send_key": "ENTER",
+      "closable": true,
+      "sessions": "doubao",
+      "cdp_port": 9335,
+      "nav_wait_ms": 1200,
+      "settle_ms": 5000,
+      "switch_timeout_ms": 25000
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "proc": "DeepSeek Harness.exe",
+      "launch": "C:/Path/To/DeepSeek Harness.exe",
+      "launch_args": ["--remote-debugging-port=9334"],
+      "click": { "rx": 0.5, "ry": 0.855 },
+      "send_key": "ENTER",
+      "closable": true,
+      "sessions": "dsh",
+      "cdp_port": 9334,
+      "nav_wait_ms": 900,
+      "switch_timeout_ms": 20000
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "proc": "Antigravity.exe",
+      "launch": "C:/Path/To/Antigravity.exe",
+      "click": { "rx": 0.18, "ry": 0.81 },
+      "send_key": "ENTER",
+      "closable": true,
+      "settle_ms": 6000,
+      "sessions": "antigravity",
+      "switch_wait_ms": 2200
+    }
+  ]
+}

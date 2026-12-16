@@ -1,0 +1,27 @@
+# 依赖与虚拟环境
+node_modules/
+asr_env/
+.venv/
+venv/
+
+# 模型文件体积很大，由应用内「模型」面板按需下载，不进仓库
+models/*
+!models/.gitkeep
+
+# 个人配置 / 运行数据（含个人路径、对话标题与别名），不进仓库
+config.json
+state.json
+aliases.json
+logs/
+
+# 本地验证截图（仓库只保留 docs/screenshot-*.png）
+docs/verify-*.png
+
+# Python / 临时文件
+__pycache__/
+*.py[cod]
+*.tmp
+*.part*
+*.log
+.DS_Store
+Thumbs.db

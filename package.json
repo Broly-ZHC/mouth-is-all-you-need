@@ -1,0 +1,31 @@
+{
+  "name": "voice-hub",
+  "version": "1.1.0",
+  "description": "语音台：一个桌面悬浮小窗，点谁就跟谁说话——本地离线语音识别 + 自动送达本机 AI 客户端",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.js && node --check preload.js && node --check renderer/app.js && node --check lib/session_match.js && node --check lib/models_catalog.js && node --check lib/model_download.js && node --check lib/asr-server.js"
+  },
+  "keywords": [
+    "voice",
+    "speech-to-text",
+    "asr",
+    "electron",
+    "desktop",
+    "qwen3-asr",
+    "sensevoice",
+    "windows"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11"
+  },
+  "dependencies": {
+    "pinyin-pro": "^3.29.5",
+    "sherpa-onnx-node": "^2.0.4"
+  }
+}

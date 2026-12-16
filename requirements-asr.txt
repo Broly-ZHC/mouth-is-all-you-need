@@ -1,0 +1,16 @@
+# Qwen3-ASR-0.6B / 1.7B 识别引擎（Python 子进程 lib/asr_server.py）依赖
+# 需要 Python 3.10+（实测 3.14）和 NVIDIA 显卡；也可把 config.asr.device 设为 "cpu"（很慢）
+#
+# 1) 先按 https://pytorch.org/get-started/locally/ 安装与本机 CUDA 匹配的 torch，例如：
+#    pip install torch --index-url https://download.pytorch.org/whl/cu130
+# 2) 再安装下面的包：
+#    pip install -r requirements-asr.txt
+#
+# 轻量模型 SenseVoice（默认引擎）不需要这些，只要 Node 即可。
+torch
+transformers>=5.13
+numpy
+soundfile
+librosa
+zhconv
+huggingface_hub
