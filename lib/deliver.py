@@ -129,14 +129,23 @@ def pick_main(hs):
 
 
 def clean_env():
-    """子进程不要继承 ELECTRON_RUN_AS_NODE，否则 Electron 客户端会被当成 node 脚本直接退出。"""
-    return {k2: v for k2, v in os.environ.items() if k2.upper() != "ELECTRON_RUN_AS_NODE"}
+    """子进程不要继承 ELECTRON_RUN_AS_NODE 等环境变量，否则 Electron 客户端会被当成 node 脚本直接退出，
+    或被 WorkBuddy 自带的 node 包装参数干扰（NODE_OPTIONS / CHROME_CRASHPAD_PIPE_NAME）。"""
+    drop = ("ELECTRON_RUN_AS_NODE", "NODE_OPTIONS", "CHROME_CRASHPAD_PIPE_NAME")
+    return {k2: v for k2, v in os.environ.items() if k2.upper() not in drop}
 
 
-def launch(path, args=None):
+def launch(path, args=None, extra_env=None):
     try:
         d = os.path.dirname(path)
-        subprocess.Popen([path] + list(args or []), cwd=d if os.path.isdir(d) else None, env=clean_env(),
+        env = clean_env()
+        if isinstance(extra_env, dict):
+            for k2, v in extra_env.items():
+                if v is None:
+                    env.pop(str(k2), None)
+                else:
+                    env[str(k2)] = str(v)
+        subprocess.Popen([path] + list(args or []), cwd=d if os.path.isdir(d) else None, env=env,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          close_fds=True)
         return True
@@ -262,6 +271,14 @@ def press(vk):
     time.sleep(0.04)
 
 
+def press_ext(vk):
+    """扩展键（Delete / 方向键 / Home / End）要带 KEYEVENTF_EXTENDEDKEY。"""
+    u.keybd_event(vk, 0, 1, 0)
+    time.sleep(0.02)
+    u.keybd_event(vk, 0, 3, 0)
+    time.sleep(0.04)
+
+
 def chord(mod, vk):
     u.keybd_event(mod, 0, 0, 0)
     time.sleep(0.03)
@@ -337,30 +354,157 @@ def cdp_alive(port, timeout=0.6):
         return False
 
 
-def cdp_switch(job, out):
-    """通过 cdp_switch.js 在客户端页面里点侧栏会话行（DeepSeek）。"""
-    sw = job.get("switch_cdp") or {}
-    port = int(sw.get("port") or 9334)
+def find_window_by_title(substr, timeout=6.0):
+    """按标题子串找当前可见窗口（例如 WorkBuddy 弹出的“选择文件夹”对话框）。"""
+    end = time.time() + timeout
+    EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
+    while True:
+        res = []
+
+        def cb(h, _):
+            if not u.IsWindowVisible(h):
+                return True
+            n = u.GetWindowTextLengthW(h)
+            if n <= 0:
+                return True
+            buf = ctypes.create_unicode_buffer(n + 2)
+            u.GetWindowTextW(h, buf, n + 2)
+            if substr in buf.value:
+                res.append(h)
+            return True
+
+        try:
+            u.EnumWindows(EnumProc(cb), 0)
+        except Exception:
+            pass
+        if res:
+            return res[0]
+        if time.time() >= end:
+            return None
+        time.sleep(0.15)
+
+
+def run_cdp_script(job, extra_args, wait_timeout=45):
     node = job.get("node") or shutil.which("node") or "node"
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cdp_switch.js")
-    cmd = [node, script, "--port", str(port), "--type", str(sw.get("type") or "dsh"),
-           "--session", str(sw.get("session") or ""),
-           "--timeout", str(int(sw.get("timeout") or 20000))]
-    if sw.get("title"):
-        cmd += ["--title", str(sw["title"])]
+    cmd = [node, script] + list(extra_args)
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=45, creationflags=0x08000000)
+                           timeout=wait_timeout, creationflags=0x08000000)
     except Exception as e:
-        d = {"ok": False, "error": repr(e)}
-    else:
-        lines = [l for l in (p.stdout or "").strip().splitlines() if l.strip()]
-        try:
-            d = json.loads(lines[-1]) if lines else {"ok": False, "error": "cdp_no_output"}
-        except Exception:
-            d = {"ok": False, "error": "cdp_bad_output", "raw": (p.stdout or "")[:200]}
+        return {"ok": False, "error": repr(e)}
+    lines = [l for l in (p.stdout or "").strip().splitlines() if l.strip()]
+    try:
+        return json.loads(lines[-1]) if lines else {"ok": False, "error": "cdp_no_output"}
+    except Exception:
+        return {"ok": False, "error": "cdp_bad_output", "raw": (p.stdout or "")[:200]}
+
+
+def cdp_switch(job, out):
+    """通过 cdp_switch.js 在客户端页面里点侧栏会话行（DeepSeek / 豆包 / Antigravity）。"""
+    sw = job.get("switch_cdp") or {}
+    port = int(sw.get("port") or 9334)
+    args = ["--port", str(port), "--type", str(sw.get("type") or "dsh"),
+            "--session", str(sw.get("session") or ""),
+            "--timeout", str(int(sw.get("timeout") or 20000))]
+    if sw.get("title"):
+        args += ["--title", str(sw["title"])]
+    d = run_cdp_script(job, args)
     out["switch"] = d
     return bool(d.get("ok"))
+
+
+def cdp_new_chat(job, new_chat, out):
+    """新开对话：让客户端点自己的“新建会话 / 新对话”按钮（CDP），等新对话输入框就绪。"""
+    port = int(new_chat.get("cdp_port") or 9334)
+    args = ["--port", str(port), "--type", str(new_chat.get("type") or "dsh"),
+            "--new", "1", "--timeout", str(int(new_chat.get("timeout") or 25000))]
+    d = run_cdp_script(job, args)
+    out["new_chat_cdp"] = d
+    return bool(d.get("ok"))
+
+
+# ---------- WorkBuddy 新任务页（“新建任务”/“选择分组”）的界面自动化 ----------
+# 位置默认按 1412x788 窗口实测的相对坐标/比例，可在 config.json 该 app 的 "new_chat" 里覆盖：
+#   "new_chat": { "new_task": [54,112], "group_chip": [506,422], "choose_folder": [536,360], "composer": [0.566,0.407] }
+WK_NEW_TASK = (54, 112)        # 侧栏顶部“新建任务”
+WK_GROUP_CHIP = (506, 422)     # 新建任务页输入框下方“选择分组”
+WK_CHOOSE_FOLDER = (536, 360)  # 分组下拉里的“选择本地文件夹”
+WK_COMPOSER = (0.566, 0.407)   # 新建任务页输入框中心（窗口宽高比例）
+
+
+def _pick_pos(ui, key, default):
+    v = ui.get(key)
+    if isinstance(v, (list, tuple)) and len(v) == 2:
+        try:
+            return float(v[0]), float(v[1])
+        except Exception:
+            pass
+    return default
+
+
+def workbuddy_new_chat(r, job, out):
+    """在 WorkBuddy 主窗口里：点“新建任务”；若带工作空间文件夹则“选择分组 → 选择本地文件夹”；
+    最后点击新任务页的输入框。后续由调用方粘贴/回车（或 skip_send 只停在输入框）。"""
+    w, h = r.right - r.left, r.bottom - r.top
+    new_chat = job.get("new_chat") or {}
+    ui = new_chat.get("ui") or {}
+    home_only = bool(new_chat.get("home_only"))
+
+    def pt(key, default):
+        dx, dy = _pick_pos(ui, key, default)
+        return int(r.left + dx), int(r.top + dy)
+
+    if not home_only:
+        x, y = pt("new_task", WK_NEW_TASK)
+        click_xy(x, y, after=0.25)
+        time.sleep(1.3)
+        ws = job.get("new_workspace") or {}
+        folder = str(ws.get("folder") or "")
+        if folder:
+            cx, cy = pt("group_chip", WK_GROUP_CHIP)
+            click_xy(cx, cy, after=0.3)
+            time.sleep(0.95)
+            fx, fy = pt("choose_folder", WK_CHOOSE_FOLDER)
+            click_xy(fx, fy, after=0.3)
+            dlg = find_window_by_title("选择文件夹", 6.0)
+            if not dlg:
+                out["error"] = "folder_dialog_failed"
+                return False
+            dr = vis_rect(dlg)
+            dw, dh = dr.right - dr.left, dr.bottom - dr.top
+            # 点底部“文件夹”输入框：清空 → 粘贴路径 → 回车进入该文件夹
+            click_xy(dr.left + dw * 0.60, dr.top + dh * 0.87, after=0.25)
+            chord(VK_CONTROL, VK_A)
+            time.sleep(0.12)
+            press_ext(VK_DELETE)
+            time.sleep(0.15)
+            set_clipboard(folder)
+            time.sleep(0.12)
+            chord(VK_CONTROL, VK_V)
+            time.sleep(0.4)
+            press(VK_RETURN)
+            time.sleep(1.6)
+            # 对话框还在（已进入目标文件夹）：点右下角“选择文件夹”确认
+            dlg2 = find_window_by_title("选择文件夹", 1.0)
+            if dlg2:
+                dr2 = vis_rect(dlg2)
+                click_xy(dr2.left + (dr2.right - dr2.left) * 0.826,
+                         dr2.top + (dr2.bottom - dr2.top) * 0.926, after=0.3)
+                end = time.time() + 5
+                while time.time() < end and find_window_by_title("选择文件夹", 0.2):
+                    time.sleep(0.15)
+            time.sleep(1.5)
+            out["new_workspace"] = folder
+            # 选文件夹时剪贴板被换成了路径：这里要恢复成真正要发送的文本，
+            # 否则后面的 Ctrl+V 会把路径当正文发进新任务
+            if str(job.get("text") or ""):
+                set_clipboard(str(job["text"]))
+                time.sleep(0.1)
+    rx, ry = _pick_pos(ui, "composer", WK_COMPOSER)
+    click_xy(int(r.left + w * rx), int(r.top + h * ry), after=0.32)
+    out["new_chat"] = "workbuddy"
+    return True
 
 
 def main():
@@ -369,15 +513,19 @@ def main():
     out = {"ok": False, "proc": proc}
     switch_cdp = job.get("switch_cdp") or None
     switch_keys = job.get("switch_keys") or None
+    new_chat = job.get("new_chat") or None
     launch_path = job.get("launch") or ""
     launch_args = job.get("launch_args") or []
     cmd_path = job.get("launch_cmd") or ""
 
     hs = find_windows(proc)
 
-    # ---- 需要 CDP 的客户端（DeepSeek）：确保实例带调试端口在跑 ----
-    if switch_cdp:
-        port = int(switch_cdp.get("port") or 9334)
+    # ---- 需要 CDP 的客户端（DeepSeek / 豆包 / Antigravity）：确保实例带调试端口在跑 ----
+    cdp_need = switch_cdp
+    if not cdp_need and new_chat and new_chat.get("cdp_port"):
+        cdp_need = {"port": new_chat.get("cdp_port"), "timeout": new_chat.get("timeout")}
+    if cdp_need:
+        port = int(cdp_need.get("port") or 9334)
         if not cdp_alive(port):
             if process_exists(proc):
                 # 手动启动的实例没带调试端口：正常关闭后带参数重开一次
@@ -390,7 +538,7 @@ def main():
                 hs = find_windows(proc)
             if not hs:
                 if launch_path and os.path.isfile(launch_path):
-                    out["launched"] = launch(launch_path, launch_args)
+                    out["launched"] = launch(launch_path, launch_args, job.get("launch_env"))
                     if out["launched"]:
                         hs = wait_windows(proc, 70)
                         settle = job.get("settle_ms")
@@ -436,7 +584,7 @@ def main():
                 out["launched_cmd"] = launch_cmd(cmd_path)
                 launched = out["launched_cmd"]
             if not launched and launch_path and os.path.isfile(launch_path):
-                out["launched"] = launch(launch_path, launch_args)
+                out["launched"] = launch(launch_path, launch_args, job.get("launch_env"))
                 launched = out["launched"]
             if launched:
                 hs = wait_windows(proc, 70)
@@ -469,8 +617,27 @@ def main():
     w, hh = r.right - r.left, r.bottom - r.top
     out["rect"] = [r.left, r.top, w, hh]
 
-    # ---- CDP 点击侧栏会话行切换（DeepSeek）----
-    if switch_cdp:
+    # ---- 语音“新开一个对话 / 新开一个工作空间” ----
+    if new_chat:
+        kind = str(new_chat.get("type") or "")
+        ok = False
+        if kind in ("doubao", "dsh", "antigravity"):
+            ok = cdp_new_chat(job, new_chat, out)
+        elif kind == "workbuddy":
+            ok = workbuddy_new_chat(r, job, out)
+        else:
+            out["error"] = "new_chat_unsupported"
+        if not ok:
+            restore_z_order(h, temp_top)
+            if "error" not in out:
+                d = out.get("new_chat_cdp") or {}
+                out["error"] = str(d.get("error") or "new_chat_failed")
+            print(json.dumps(out, ensure_ascii=False))
+            return
+        nav = job.get("nav_wait_ms")
+        time.sleep((600 if nav is None else float(nav)) / 1000.0)
+    # ---- CDP 点击侧栏会话行切换（DeepSeek / 豆包）----
+    elif switch_cdp:
         if not cdp_switch(job, out):
             restore_z_order(h, temp_top)
             out["error"] = "switch_failed"
@@ -480,7 +647,7 @@ def main():
         time.sleep((900 if nav is None else float(nav)) / 1000.0)
 
     # ---- 快捷键搜索切换（Antigravity: Ctrl+K → 粘贴关键词 → Enter）----
-    if switch_keys:
+    if switch_keys and not new_chat:
         q = str(switch_keys.get("query") or "")
         if q:
             # 先点窗口上部空白处，让 webview 拿到键盘焦点
@@ -505,8 +672,11 @@ def main():
                 time.sleep(0.08)
             out["switched_keys"] = q
 
+    skip_wk_click = bool(new_chat)
+    # 新开对话时输入框已由 workbuddy_new_chat / cdp_switch 用 JS 聚焦并定位好光标，
+    # 不再按普通投递的 click 坐标乱点（可能点歪把新对话的输入框点失去焦点）
     click = job.get("click") or {}
-    if click:
+    if click and not skip_wk_click:
         rx = float(click.get("rx", 0.5))
         x = int(r.left + w * rx)
         if click.get("fromBottom") is not None:
@@ -519,6 +689,13 @@ def main():
             out["click_mode"] = "ratio"
         click_xy(x, y, after=0.22)
         out["clicked"] = [x, y]
+
+    if job.get("skip_send"):
+        # 只新建对话（还没说要发的内容）：停在输入框，后续语音再发
+        restore_z_order(h, temp_top)
+        out["ok"] = True
+        print(json.dumps(out, ensure_ascii=False))
+        return
 
     paste_and_send(job.get("send_key", "ENTER"))
     restore_z_order(h, temp_top)

@@ -7,6 +7,7 @@ let health = {};      // appId -> 当前是否在运行（后台轮询）
 let lastRunning = {}; // appId -> 上一次是否在运行（用来发现“突然没了”）
 let closingAll = false;
 let targets = {};     // appId -> { sessionId, title, project, updated_at }；没有则发给当前对话
+let freshComposer = {}; // appId -> true：上一句只说了“新开一个对话/工作空间”，下一句直接发到刚新建的输入框
 let aliases = {};     // appId -> { sessionId: 别名 }，来自 aliases.json
 let modelsPanel = { open: false, loading: false, models: [], selected: '', asr: null, python: '', modelsDir: '', error: '' };
 let modelEvents = {}; // 模型 id -> 最近一次下载进度 / 结果事件
@@ -41,8 +42,8 @@ let state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const DEFAULT_HINT = '点大按钮直接说；开头说「在XX对话里」「帮我选XX」会自动切对话';
-const DEFAULT_PK_FOOT = '说出对话名或别名（如「网申」），也可以 ↑↓ 选择 · Enter 确认 · Esc 返回';
+const DEFAULT_HINT = '点大按钮直接说；开头说「在XX对话里」会切对话；说「新开一个对话 / 新开一个工作空间」直接新建';
+const DEFAULT_PK_FOOT = '说出对话名或别名（如「网申」），也可以 ↑↓ 选择 · Enter 确认 · Esc 返回 · 说「新开一个对话」直接新建';
 const DEFAULT_MD_FOOT = '选一个模型点「下载」（不用提前下好）· 下载完点「使用」切换，识别服务会自动重启';
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
@@ -104,7 +105,10 @@ function buildButtons() {
     b.className = 'app-btn' + (a.sessions ? '' : ' simple');
     b.setAttribute('role', 'button');
     b.title = `${a.name}（${a.proc}）` + (a.sessions
-      ? '\n点大按钮：直接说话；开头先说「在XX那个对话里，…」「帮我选XX」「切换到XX，…」会自动切对话\n点里面的「选对话」：打开列表点选 / 说名字'
+      ? '\n点大按钮：直接说话；开头先说「在XX那个对话里，…」「帮我选XX」「切换到XX，…」会自动切对话'
+        + '\n句首说「新开一个对话，…」「新开，…」：在客户端里新建对话并把剩下的内容发出去'
+        + (a.sessions === 'workbuddy' ? '\n说「新开一个工作空间，…」：先选文件夹，再在 WorkBuddy 里新建分组并发送' : '')
+        + '\n点里面的「选对话」：打开列表点选 / 说名字'
       : '\n点击后直接说话');
     const nm = document.createElement('div');
     nm.className = 'nm';
@@ -759,10 +763,17 @@ async function stopListening() {
   state.busy = false;
 }
 
-// 识别出正文后的处理：句首若是“在XX那个对话里，…/帮我选XX/切换到XX，…”就自动切对话，
-// 剩下的正文照常发送；只说了选对话就把目标切好后继续听内容。
+// 识别出正文后的处理：句首若是“新开一个对话/工作空间”“在XX那个对话里，…/帮我选XX/切换到XX，…”
+// 就新建对话或自动切对话，剩下的正文照常发送；只说了新开/选对话就把目标切好后继续听内容。
 async function handleMessageText(appId, text, target) {
   setStatus(`识别：${text}`);
+  // 句首直接说“新开一个对话 / 重新新建一个会话 / 新开一个工作空间”
+  let nc = null;
+  try { nc = await window.voicehub.parseNewChat(text); } catch (_) { nc = null; }
+  if (nc && nc.hit) {
+    await handleNewChatIntent(appId, nc);
+    return;
+  }
   let sendText = text;
   let sendTarget = target;
   // 句首直接说“在XX那个对话里，…”“帮我选XX”“切换到XX，…”：自动切对话，把剩下的正文发出去
@@ -791,36 +802,111 @@ async function handleMessageText(appId, text, target) {
       return;
     }
   }
-  await deliverText(appId, sendText, sendTarget);
+  // 上一句只说了“新开一个对话”：这句直接发给刚新建的对话，别再新建一次
+  const fresh = !!freshComposer[appId];
+  delete freshComposer[appId];
+  await deliverText(appId, sendText, sendTarget, (fresh && !(sendTarget && sendTarget.sessionId)) ? { homeComposer: true } : undefined);
   state.busy = false;
 }
 
-async function deliverText(appId, text, target) {
-  mark(appId, 'busy', target && target.title ? '切换对话…' : '发送中…');
+const NC_ERR = {
+  window_not_found: '找不到窗口，也没能启动它，检查 config.json 里的路径',
+  python_spawn_failed: 'Python 启动失败',
+  deliver_failed: '投递失败',
+  switch_failed: '切换对话失败（目标对话没找到，或客户端没响应）',
+  cdp_unavailable: '客户端的调试端口没起来，语音控制不了它',
+  cdp_target_not_ready: '客户端的调试页面没准备好，稍后再试',
+  page_not_ready: '客户端页面没加载出来，稍后再试',
+  new_chat_failed: '新开对话失败（客户端没响应，或界面结构变了）',
+  new_button_missing: '新开对话失败：客户端里没找到“新建对话”按钮',
+  new_chat_timeout: '新开对话超时：客户端没有切到新对话',
+  new_chat_unsupported: '这个客户端还不支持语音新开对话',
+  input_missing: '新开对话失败：新对话的输入框没出现',
+  folder_dialog_failed: '没弹出“选择文件夹”对话框（WorkBuddy 页面可能变了）',
+  bad_result: '新开对话失败：客户端返回异常'
+};
+function ncErrText(code) { return NC_ERR[code] || code || '未知错误'; }
+
+// 语音“新开一个对话 / 新开一个工作空间”：
+//  - 有剩余正文：新建完直接把正文发出去（工作空间先弹文件夹选择框，企微/WorkBuddy 才支持）
+//  - 没剩余正文：只新建，停在输入框，接着听下一句（下一句直接发到新对话）
+async function handleNewChatIntent(appId, nc) {
+  const appDef = apps.find((x) => x.id === appId);
+  const kind = (appDef && appDef.sessions) || '';
+  let folder = '';
+  if (nc.mode === 'workspace') {
+    if (kind !== 'workbuddy') {
+      setStatus(`${appName(appId)} 没有“工作空间/分组”，改成新开一个对话`, '');
+    } else {
+      setStatus('请选择要作为新工作空间的文件夹…');
+      let pk = null;
+      try { pk = await window.voicehub.pickWorkspaceFolder(); } catch (e) { pk = { ok: false, error: String(e) }; }
+      if (!pk || !pk.ok) {
+        state.busy = false;
+        if (pk && pk.cancelled) setStatus('已取消新建工作空间，什么都没动', '');
+        else setStatus('新建工作空间失败：' + ((pk && pk.error) || '打不开文件夹选择框'), 'err');
+        return;
+      }
+      folder = pk.folder;
+    }
+  }
+  const rem = String(nc.remainder || '').trim();
+  await setTargetOnly(appId, null);
+  delete freshComposer[appId];
+  if (!rem) {
+    // 只说了新开：只新建，停在输入框等下一句
+    mark(appId, 'busy', folder ? '新建工作空间…' : '新建对话…');
+    let r;
+    try { r = await window.voicehub.newChat(appId, folder ? { workspaceFolder: folder } : {}); }
+    catch (e) { r = { ok: false, error: String(e) }; }
+    if (r && r.ok) {
+      mark(appId, 'ok', folder ? '已建工作空间' : '已新开对话', 'ok');
+      freshComposer[appId] = true;
+      setStatus(folder
+        ? `已在 ${appName(appId)} 新建工作空间（${folder}）：直接说要发送的内容`
+        : `已在 ${appName(appId)} 新开对话：直接说要发送的内容`, 'ok');
+      state.busy = false;
+      startListening(appId, null, { purpose: 'message' });
+    } else {
+      mark(appId, 'err', '新建失败', 'deliver');
+      setStatus('新开失败：' + ncErrText((r && r.error) || 'unknown'), 'err');
+      state.busy = false;
+    }
+    return;
+  }
+  if (folder) setStatus(`${nc.phrase || '新开'} → 新开工作空间（${folder}）并发送：${rem}`);
+  else setStatus(`${nc.phrase || '新开'} → 新开对话并发送：${rem}`);
+  const opts = { newChat: true };
+  if (folder) opts.workspaceFolder = folder;
+  await deliverText(appId, rem, null, opts);
+  state.busy = false;
+}
+
+async function deliverText(appId, text, target, opts) {
+  opts = opts || {};
+  const isNew = !!opts.newChat;
+  mark(appId, 'busy', isNew ? (opts.workspaceFolder ? '新建工作空间…' : '新建对话…') : (target && target.title ? '切换对话…' : '发送中…'));
   let d;
-  try { d = await window.voicehub.deliver(appId, text, target); }
+  try { d = await window.voicehub.deliver(appId, text, target, opts); }
   catch (e) { d = { ok: false, error: String(e) }; }
 
   if (d && d.ok) {
-    mark(appId, 'ok', '已发送', 'ok');
-    const tg = target && target.title ? ` · 《${target.title}》` : '';
-    setStatus(`已发给 ${appName(appId)}${tg}：${text}`, 'ok');
+    if (isNew) {
+      mark(appId, 'ok', opts.workspaceFolder ? '已建空间并发送' : '已新开并发送', 'ok');
+      setStatus(`已在 ${appName(appId)} 新开${opts.workspaceFolder ? `工作空间（${opts.workspaceFolder}）` : '对话'}并发送：${text}`, 'ok');
+    } else {
+      mark(appId, 'ok', '已发送', 'ok');
+      const tg = target && target.title ? ` · 《${target.title}》` : '';
+      setStatus(`已发给 ${appName(appId)}${tg}：${text}`, 'ok');
+    }
     setTimeout(() => {
       const st = appState.get(appId);
       if (st && st.cls === 'ok') idle(appId);
     }, 2400);
   } else {
-    mark(appId, 'err', '发送失败', 'deliver');
+    mark(appId, 'err', isNew ? '新建失败' : '发送失败', 'deliver');
     const code = (d && d.error) || 'unknown';
-    const map = {
-      window_not_found: '找不到窗口，也没能启动它，检查 config.json 里的路径',
-      python_spawn_failed: 'Python 启动失败',
-      deliver_failed: '投递失败',
-      switch_failed: '切换对话失败（目标对话没找到，或客户端没响应）',
-      cdp_unavailable: '客户端的调试端口没起来，切换不了对话',
-      page_not_ready: '客户端页面没加载出来，稍后再试'
-    };
-    setStatus('发送失败：' + (map[code] || code), 'err');
+    setStatus((isNew ? '新开失败：' : '发送失败：') + ncErrText(code), 'err');
   }
   return d;
 }
@@ -846,6 +932,16 @@ async function handleSelectText(appId, text) {
       setDot('');
       return;
     }
+  }
+  // 选对话面板里说「新开一个对话 / 新对话，…」：直接新建（开头已说的正文一并带过去）
+  let nc = null;
+  try { nc = await window.voicehub.parseNewChat(text); } catch (_) { nc = null; }
+  if (nc && nc.hit) {
+    const pending = String(picker.pendingText || '').trim();
+    const rem = String(nc.remainder || '').trim() || pending;
+    closePicker();
+    await handleNewChatIntent(appId, Object.assign({}, nc, { remainder: rem }));
+    return;
   }
   if (picker.error || !picker.sessions.length) {
     state.busy = false;

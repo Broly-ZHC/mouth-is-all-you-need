@@ -1,10 +1,10 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, screen, session, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, screen, session, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { spawn, execFile } = require('child_process');
 const readline = require('readline');
-const { matchSessions, parseSelection, looksLikeSelection } = require('./lib/session_match');
+const { matchSessions, parseSelection, looksLikeSelection, parseNewChat } = require('./lib/session_match');
 const { MODELS, MODEL_ROOT, getModel, modelDir, isModelInstalled, totalBytes } = require('./lib/models_catalog');
 const { downloadModel, formatError } = require('./lib/model_download');
 
@@ -362,16 +362,19 @@ function listSessions(appId) {
 }
 
 // ---------- 投递：激活客户端 → 点击输入框 → 粘贴 → 回车 ----------
-function deliverToApp(appId, text, target) {
+function deliverToApp(appId, text, target, opts) {
   return new Promise((resolve) => {
     config = loadConfig(); // 改了 config.json 无需重启也能生效
     const targetCfg = (config.apps || []).find((a) => a.id === appId);
     if (!targetCfg) return resolve({ ok: false, error: 'unknown_app' });
-    clipboard.writeText(text);
+    opts = opts || {};
+    const skipSend = !!opts.skipSend;
+    if (!skipSend) clipboard.writeText(text);
     const jobPath = path.join(os.tmpdir(), `voicehub_job_${Date.now()}.json`);
     const job = {
       proc: targetCfg.proc, launch: targetCfg.launch, launch_cmd: targetCfg.launch_cmd,
       launch_args: targetCfg.launch_args || [],
+      launch_env: targetCfg.launch_env || null,
       click: targetCfg.click, send_key: targetCfg.send_key, settle_ms: targetCfg.settle_ms,
       text: text, node: config.node || ''
     };
@@ -407,6 +410,38 @@ function deliverToApp(appId, text, target) {
         timeout: targetCfg.switch_timeout_ms || 25000
       };
       job.nav_wait_ms = targetCfg.nav_wait_ms || 1200;
+    }
+    // 语音“新开一个对话 / 新开一个工作空间”：不按旧目标切对话，而是先让客户端自己新建
+    if (opts.newChat || opts.homeComposer) {
+      const kind = targetCfg.sessions || '';
+      delete job.open_url;
+      delete job.switch_keys;
+      if (kind === 'doubao' || kind === 'dsh' || kind === 'antigravity') {
+        // 新开时 switch_cdp 只承担“确保 CDP 可用”，真正的新建动作走 new_chat
+        if (opts.newChat) {
+          job.switch_cdp = {
+            port: targetCfg.cdp_port || (kind === 'doubao' ? 9335 : kind === 'dsh' ? 9334 : 9337),
+            type: kind,
+            session: '',
+            timeout: targetCfg.switch_timeout_ms || 25000
+          };
+        }
+      }
+      if (opts.newChat) {
+        job.new_chat = { type: kind || appId, timeout: targetCfg.switch_timeout_ms || 25000 };
+        if (job.switch_cdp) job.new_chat.cdp_port = job.switch_cdp.port;
+        if (opts.workspaceFolder) job.new_workspace = { folder: String(opts.workspaceFolder) };
+        if (targetCfg.new_chat) job.new_chat.ui = targetCfg.new_chat; // config.json 可覆盖点击位置
+      }
+      if (opts.homeComposer) {
+        if (job.new_chat) job.new_chat.home_only = true; // 本次同时新建+发内容：停在新建页输入框
+        else if (kind === 'workbuddy') {
+          // 上一句已经新建了（只说了“新开一个对话”）：这一步别重新新建，只点输入框直接发
+          job.new_chat = { type: 'workbuddy', home_only: true };
+        }
+      }
+      if (skipSend) { job.skip_send = true; job.text = ''; }
+      if (job.new_chat) job.nav_wait_ms = targetCfg.nav_wait_ms || 1200;
     }
     fs.writeFileSync(jobPath, JSON.stringify(job), 'utf8');
     const py = config.python || 'python';
@@ -546,7 +581,24 @@ if (!gotLock) {
 
     ipcMain.handle('config:get', () => ({ apps: config.apps || [], hotkey: config.hotkey || '' }));
     ipcMain.handle('asr:recognize', (e, b64) => asrRecognize(b64));
-    ipcMain.handle('app:deliver', (e, { appId, text, target }) => deliverToApp(appId, text, target));
+    ipcMain.handle('app:deliver', (e, { appId, text, target, opts }) => deliverToApp(appId, text, target, opts));
+    // 语音“新开一个对话 / 工作空间”：只新建不发内容（发内容走 app:deliver + opts.newChat）
+    ipcMain.handle('chat:new', (e, { appId, opts }) => deliverToApp(appId, '', null, Object.assign({}, opts || {}, { newChat: true, skipSend: true })));
+    ipcMain.handle('chat:parse', (e, { text }) => parseNewChat(text));
+    // 选一个文件夹作为新工作空间（WorkBuddy 的分组）
+    ipcMain.handle('workspace:pick', async () => {
+      try {
+        const r = await dialog.showOpenDialog(win, {
+          title: '选择要作为新工作空间（分组）的文件夹',
+          buttonLabel: '用这个文件夹',
+          properties: ['openDirectory', 'createDirectory']
+        });
+        if (!r || r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, cancelled: true };
+        return { ok: true, folder: r.filePaths[0] };
+      } catch (e) {
+        return { ok: false, error: String((e && e.message) || e) };
+      }
+    });
     ipcMain.handle('apps:close-all', () => closeAllApps());
     ipcMain.handle('sessions:list', (e, { appId }) => listSessions(appId));
     ipcMain.handle('sessions:match', (e, { appId, text, sessions }) => matchSessionForApp(appId, text, sessions));

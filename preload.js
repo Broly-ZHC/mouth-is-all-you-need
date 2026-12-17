@@ -3,7 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('voicehub', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   recognize: (b64) => ipcRenderer.invoke('asr:recognize', b64),
-  deliver: (appId, text, target) => ipcRenderer.invoke('app:deliver', { appId, text, target }),
+  deliver: (appId, text, target, opts) => ipcRenderer.invoke('app:deliver', { appId, text, target, opts }),
+  newChat: (appId, opts) => ipcRenderer.invoke('chat:new', { appId, opts }),
+  parseNewChat: (text) => ipcRenderer.invoke('chat:parse', { text }),
+  pickWorkspaceFolder: () => ipcRenderer.invoke('workspace:pick'),
   closeAll: () => ipcRenderer.invoke('apps:close-all'),
   listSessions: (appId) => ipcRenderer.invoke('sessions:list', { appId }),
   matchSession: (appId, text, sessions) => ipcRenderer.invoke('sessions:match', { appId, text, sessions }),

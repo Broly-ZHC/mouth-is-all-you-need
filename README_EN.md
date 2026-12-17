@@ -61,6 +61,7 @@ You probably have four AIs open on your desktop: WorkBuddy, Doubao (豆包), Dee
 - **Local, offline speech recognition** — ships with the lightweight SenseVoice model (~229 MB, CPU-only); switch to Qwen3-ASR 0.6B / 1.7B on GPU for much better accuracy on proper nouns and mixed Chinese/English. Audio is never stored or uploaded.
 - **Models downloaded on demand, never bundled** — open **「模型」 (Models)** at the top right, pick **Light / Medium / Large**, click **「下载」 (Download)** (mirror + fallback, parallel chunks, resumable, cancellable), then **「使用」 (Use)** to switch and restart the recognizer.
 - **Pick a conversation by voice (no extra button needed)** — click a big button and start your sentence with the chat: “在网申那个对话里，帮我写周报” (“in the 网申 chat, help me write the weekly report”), “帮我选算法二那个对话” (“pick the 算法二 chat”), “切换到代码仓库，看下报错” (“switch to 代码仓库 and look at this error”). It switches to that chat and sends only the rest of the sentence; if you only named a chat, it switches and keeps listening for the message. Ambiguous names are listed with numbers and re-prompted, so you can just say “第二个” (the second one). Click 「选对话」 when you prefer to browse or search manually.
+- **Start a new chat / new workspace by voice** — begin with “新开一个对话，我们来做一个新的问题” (“start a new chat, let's work on a new question”) or “新开，帮我写周报” (“new chat, help me write the weekly report”): it clicks the client's own “New chat / New conversation” button, then sends the rest of the sentence. Say only “新开一个对话” and it just creates the chat and keeps listening; the next sentence goes straight into that new chat. In WorkBuddy, “新开一个工作空间，…” (“create a new workspace, …”) first opens a folder picker, then walks the new-task page through “选择分组 → 选择本地文件夹 → confirm” and sends the text.
 - **Conversation aliases** — give each chat a short, easy-to-say alias in `aliases.json`. Aliases, full titles and fragments all match, and edits take effect without restarting.
 - **Close everything at once** — the status bar shows which clients are running; **「全部关闭」 (Close all)** shuts them down cleanly (graceful exit first, then process tree).
 - **Floating window** — frameless, always on top, global hotkey `Ctrl+Alt+Space` to hide / show. Buttons, click positions and session lists are re-read every time, so most config edits need no restart.
@@ -99,7 +100,7 @@ You probably have four AIs open on your desktop: WorkBuddy, Doubao (豆包), Dee
   <img src="docs/flow.svg" alt="Workflow" width="100%">
 </p>
 
-1. **Speak** — click a big button and talk (e.g. “在网申那个对话里，帮我写周报”); you can name the chat at the start of the sentence, and it switches to that chat and sends only the rest. Saying only “帮我选网申那个对话” switches the target and keeps listening for the message; without a chat name it goes to the selected chat or the currently open one.
+1. **Speak** — click a big button and talk (e.g. “在网申那个对话里，帮我写周报”); you can name the chat at the start of the sentence, and it switches to that chat and sends only the rest. Saying only “帮我选网申那个对话” switches the target and keeps listening for the message; “新开一个对话，…” starts a new chat first and then sends; without any chat / new-chat phrase it goes to the selected chat or the currently open one.
 2. **Recognize** — a local recognizer subprocess turns the recording into text (SenseVoice via Node, Qwen3-ASR via Python).
 3. **Match** — if the sentence starts with a chat-selection phrase, the local matcher finds the target by alias, title and pinyin; ambiguous matches are numbered and re-prompted. Plain messages skip this step.
 4. **Deliver** — bring the target client to the foreground → click its input box → paste the text → press the send key (default `Enter`). If the client isn't running, it is launched from your config.
@@ -256,6 +257,26 @@ Try it from the command line:
 node lib\session_match.js "在网申那个对话里" "[{\"id\":\"a\",\"title\":\"网申信息\"},{\"id\":\"b\",\"title\":\"流星雨\"}]" "{\"a\":\"网申\"}"
 ```
 
+## 🆕 New Chat & New Workspace
+
+Lead with “新开” (new chat / start fresh) and it won't send into the old conversation — it lets the client create a new one first:
+
+| What you say | What happens |
+|---|---|
+| `新开一个对话，我们来做一个新的问题` | creates a new chat and sends “我们来做一个新的问题” as its first message |
+| `重新新建一个会话，我们来做一个新的问题` / `新开，帮我写周报` / `新对话：总结一下今天的新闻` | same (`新开 / 新建 / 重开 / 重新开 / 再开 / 另开` + `对话 / 会话 / 聊天 / 话题`; a comma or “新开，…” both work) |
+| `新开一个对话` (nothing after it) | only creates the chat, focuses the input and keeps listening; the next sentence is sent straight into that new chat without creating another one |
+| `新开一个工作空间，帮我分析这个项目` | opens the native folder picker → on WorkBuddy walks “新建任务 → 选择分组 → 选择本地文件夹 → paste path → confirm” → then sends the text (this creates a new group/workspace from the chosen folder) |
+| `新开一个工作空间，名字叫周报，…` | same (only WorkBuddy has “分组 / 工作空间”; other clients show a note and fall back to a new chat) |
+| `新开一个对话，…` inside the 「选对话」 panel | closes the panel, creates the new chat and sends the text |
+
+- How “new chat” is implemented per client: WorkBuddy uses UI automation (sidebar 「新建任务」 + the new-task composer; workspaces go through 「选择分组」); DeepSeek / Doubao / Antigravity click the client's own “new session / new chat / New Conversation” button through their CDP debug port and then focus the new input with JS.
+- New-chat deliveries ignore the pinned target from `state.json` and clear it (the next sentence goes to the currently open chat by default).
+- No false positives: “新建一个文件 / 项目 / 文件夹 / 表格”, “开个玩笑”, “新开一个话题”, “在网申那个对话里…” are still handled as before; “在XX那个对话里” keeps priority as a chat selection phrase.
+- WorkBuddy's new-task coordinates were measured at a 1412×788 window. If a WorkBuddy update moves things, override them under that app in `config.json` with `"new_chat": {"new_task":[x,y],"group_chip":[x,y],"choose_folder":[x,y],"composer":[rx,ry]}` (first three are pixels from the window's top-left, `composer` is a 0–1 ratio).
+- Antigravity needs `--remote-debugging-port=9337` to support new chat (already in the example `launch_args`; a manually opened instance is closed cleanly and relaunched once with `launch_args` when a new chat is requested). If it needs a proxy, put the proxy flags / env vars in `launch_args` / `launch_env` (see `config.example.json`). If the new chat fails to load models because the proxy is down, its Send button stays disabled until the proxy is back.
+- While the folder picker is open the floating window is blocked; choosing a folder or cancelling resumes normally, and cancelling changes nothing.
+
 ## 🤖 Supported Clients
 
 | Client | Where the chat list comes from (local, read-only) | How it switches |
@@ -269,7 +290,7 @@ Notes:
 
 - **Doubao blank screen / renderer crash**: on some versions Doubao's renderer crashes when launched with debug flags (`renderer start failure ... exit_code=5`); `--no-sandbox` works around it (already in the example `launch_args`). `--no-sandbox` disables Chromium's sandbox — your call. If you opened Doubao manually without debug flags, Mouth is all you need closes it cleanly and relaunches it with `launch_args` before delivering or picking a chat (~10–15 s).
 - **DeepSeek** behaves the same way: if it was opened manually without the debug port, the first delivery to a specific chat relaunches it with `--remote-debugging-port=9334` (nothing is lost).
-- **Gemini (Antigravity)**: use `launch_cmd` to point at your own launcher (e.g. a script that sets a proxy or keeps your login session).
+- **Gemini (Antigravity)**: use `launch_cmd` to point at your own launcher (e.g. a script that sets a proxy or keeps your login session). For voice new-chat support, also add `--remote-debugging-port=9337 --remote-allow-origins=*` (and any proxy flags / env) to `launch_args` / `launch_env` and set `cdp_port` to 9337.
 - Doubao sends with `ENTER`; if a client sends with `Ctrl+Enter`, change `send_key` to `CTRL+ENTER`; set it to `NONE` to paste without sending.
 
 ## ⚙️ Configuration (`config.json`)
@@ -303,8 +324,10 @@ Per-button fields:
 | `settle_ms` | (optional) extra wait after cold-launching a client before clicking (default 3000) |
 | `closable` | participates in Close all? default `true` |
 | `sessions` | (optional) enables chat picking: `workbuddy` / `doubao` / `dsh` / `antigravity` |
-| `launch_args` | (optional) extra command-line flags when launching the client |
-| `cdp_port` | (optional) debug port: Doubao 9335, DeepSeek 9334 — must match `launch_args` |
+| `launch_args` | (optional) extra command-line flags when launching the client (Doubao / DeepSeek / Antigravity debug ports live here; Antigravity defaults to 9337) |
+| `launch_env` | (optional) extra / overridden environment variables when launching the client (e.g. Antigravity's `HTTP_PROXY` / `HTTPS_PROXY`) |
+| `cdp_port` | (optional) debug port: Doubao 9335, DeepSeek 9334, Antigravity 9337 — must match `launch_args` |
+| `new_chat` | (optional) coordinate overrides for new-chat UI automation (WorkBuddy: `new_task` / `group_chip` / `choose_folder` / `composer`, see “New Chat & New Workspace”) |
 | `nav_wait_ms` | (optional) wait after switching chats (WorkBuddy deep link 1800, Doubao 1200, DeepSeek 900) |
 | `switch_wait_ms` | (optional) wait after Antigravity `Ctrl+K → Enter` (2200) |
 | `switch_timeout_ms` | (optional) timeout for the page / sidebar item to appear / be clicked (Doubao 25000, DeepSeek 20000) |

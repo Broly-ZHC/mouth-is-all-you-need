@@ -19,7 +19,13 @@
       "click": { "rx": 0.5, "fromBottom": 105 },
       "send_key": "ENTER",
       "closable": false,
-      "sessions": "workbuddy"
+      "sessions": "workbuddy",
+      "new_chat": {
+        "new_task": [54, 112],
+        "group_chip": [506, 422],
+        "choose_folder": [536, 360],
+        "composer": [0.566, 0.407]
+      }
     },
     {
       "id": "doubao",
@@ -55,12 +61,15 @@
       "name": "Gemini",
       "proc": "Antigravity.exe",
       "launch": "C:/Path/To/Antigravity.exe",
+      "launch_args": ["--remote-debugging-port=9337", "--remote-allow-origins=*"],
       "click": { "rx": 0.18, "ry": 0.81 },
       "send_key": "ENTER",
       "closable": true,
       "settle_ms": 6000,
       "sessions": "antigravity",
-      "switch_wait_ms": 2200
+      "cdp_port": 9337,
+      "switch_wait_ms": 2200,
+      "switch_timeout_ms": 25000
     }
   ]
 }
