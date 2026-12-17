@@ -206,10 +206,11 @@ No small button, no manual switching. Click a big button (e.g. WorkBuddy) and ju
 |---|---|
 | `在网申那个对话里，帮我写周报` | switches to 网申 and sends only “帮我写周报” |
 | `帮我选算法二那个对话` / `切换到算法二，看下这个报错` | switches to the target chat; if you only named a chat, it keeps listening for the message |
+| `找到神圣套那个对话，帮我问一下射手后期用什么弓` / `搜索神圣套的对话` | “找到 / 搜索 / 翻到 XX 那个对话” also switches; “帮我问一下” is stripped and only the message body is sent |
 | `跟网申说：你好` / `网申那个对话，帮我改一下简历` | switches to the target and sends the text after it |
 | `在算法那个对话里，帮我分析一下` | ambiguous name: only numbered candidates are shown and it re-listens; say “第二个” or click one, and “帮我分析一下” is sent automatically |
 
-- Only **explicit selection phrases** such as “在XX那个对话里 / 帮我选XX / 切换到XX / 跟XX说” trigger this; ordinary sentences (“在网申系统里加个功能”, “帮我写一段自我介绍”) are sent as-is and never steal your message.
+- Only **explicit selection phrases** such as “在XX那个对话里 / 帮我选XX / 切换到XX / 找到XX那个对话 / 跟XX说” trigger this; ordinary sentences (“在网申系统里加个功能”, “帮我写一段自我介绍”) are sent as-is and never steal your message.
 - Matching still uses aliases, titles and pinyin tolerance; the chosen chat is saved to `state.json` and shown on the button as `对话：<alias or title>`.
 
 ### Or use the 「选对话」 panel (click / search / speak)
