@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="430" viewBox="0 0 1120 430" role="img" aria-label="界面导览：悬浮小窗每个区域的作用">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#7c3aed" flood-opacity="0.12"/>
+    </filter>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1118" height="428" rx="20" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+
+  <text x="40" y="44" class="t" font-size="19" font-weight="800" fill="#be185d">界面导览</text>
+  <text x="130" y="44" class="t" font-size="13.5" fill="#94a3b8">无边框悬浮置顶小窗（470×204）；热键 Ctrl+Alt+Space 显示 / 隐藏</text>
+
+  <!-- 模拟悬浮窗 -->
+  <g filter="url(#sh)">
+    <rect x="50" y="86" width="588" height="258" rx="16" fill="#fcfefd" stroke="#d3e7dc" stroke-width="2"/>
+  </g>
+  <!-- 头部 -->
+  <circle cx="72" cy="112" r="5" fill="#22c55e"/>
+  <text x="84" y="117" class="t" font-size="13" font-weight="800" fill="#14532d">Mouth is all you need</text>
+  <text x="508" y="117" class="t" font-size="11.5" fill="#64748b">模型</text>
+  <text x="548" y="117" class="t" font-size="11.5" fill="#64748b">配置</text>
+  <text x="588" y="117" class="t" font-size="12" fill="#64748b">—</text>
+  <text x="614" y="117" class="t" font-size="12" fill="#64748b">×</text>
+  <!-- 运行行 -->
+  <text x="64" y="146" class="t" font-size="11" fill="#64748b">运行中：豆包、DeepSeek</text>
+  <rect x="536" y="132" width="82" height="20" rx="6" fill="#fff5f5" stroke="#fca5a5"/>
+  <text x="577" y="146" class="t" font-size="10.5" font-weight="700" fill="#dc2626" text-anchor="middle">全部关闭</text>
+
+  <!-- 四个大按钮 -->
+  <g>
+    <rect x="62" y="162" width="130" height="142" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="127" y="186" class="t" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">WorkBuddy</text>
+    <text x="127" y="204" class="t" font-size="10.5" fill="#64748b" text-anchor="middle">待命</text>
+    <text x="127" y="226" class="t" font-size="11" font-weight="700" fill="#2563eb" text-anchor="middle">对话：周报</text>
+    <rect x="75" y="252" width="104" height="24" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="127" y="268" class="t" font-size="10.5" fill="#475569" text-anchor="middle">选对话</text>
+
+    <rect x="202" y="162" width="130" height="142" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="267" y="186" class="t" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">豆包</text>
+    <text x="267" y="204" class="t" font-size="10.5" fill="#64748b" text-anchor="middle">待命</text>
+    <text x="267" y="226" class="t" font-size="11" font-weight="700" fill="#2563eb" text-anchor="middle">对话：旅行</text>
+    <rect x="215" y="252" width="104" height="24" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="267" y="268" class="t" font-size="10.5" fill="#475569" text-anchor="middle">选对话</text>
+
+    <rect x="342" y="162" width="130" height="142" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="407" y="186" class="t" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">DeepSeek</text>
+    <text x="407" y="204" class="t" font-size="10.5" fill="#64748b" text-anchor="middle">待命</text>
+    <text x="407" y="226" class="t" font-size="11" font-weight="700" fill="#2563eb" text-anchor="middle">对话：读书</text>
+    <rect x="355" y="252" width="104" height="24" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="407" y="268" class="t" font-size="10.5" fill="#475569" text-anchor="middle">选对话</text>
+
+    <rect x="482" y="162" width="130" height="142" rx="12" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="547" y="186" class="t" font-size="13.5" font-weight="800" fill="#059669" text-anchor="middle">Gemini</text>
+    <text x="547" y="204" class="t" font-size="10.5" fill="#64748b" text-anchor="middle">待命</text>
+    <text x="547" y="226" class="t" font-size="11" font-weight="700" fill="#2563eb" text-anchor="middle">对话：数学题</text>
+    <rect x="495" y="252" width="104" height="24" rx="7" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="547" y="268" class="t" font-size="10.5" fill="#475569" text-anchor="middle">选对话</text>
+  </g>
+  <!-- 底部提示行 -->
+  <text x="64" y="328" class="t" font-size="11" fill="#64748b">点大按钮说话；点「选对话」后直接说名字或点选</text>
+
+  <!-- 窗内编号徽标 -->
+  <g fill="#be185d">
+    <circle cx="248" cy="112" r="9"/>
+    <circle cx="488" cy="112" r="9"/>
+    <circle cx="524" cy="142" r="9"/>
+    <circle cx="76" cy="176" r="9"/>
+    <circle cx="188" cy="264" r="9"/>
+    <circle cx="336" cy="324" r="9"/>
+  </g>
+  <g class="t" font-size="10.5" font-weight="800" fill="#ffffff" text-anchor="middle">
+    <text x="248" y="115.5">1</text><text x="488" y="115.5">2</text><text x="524" y="145.5">3</text>
+    <text x="76" y="179.5">4</text><text x="188" y="267.5">5</text><text x="336" y="327.5">6</text>
+  </g>
+
+  <!-- 右侧说明 -->
+  <g fill="#be185d">
+    <circle cx="700" cy="120" r="11"/><circle cx="700" cy="152" r="11"/><circle cx="700" cy="188" r="11"/>
+    <circle cx="700" cy="224" r="11"/><circle cx="700" cy="274" r="11"/><circle cx="700" cy="330" r="11"/>
+  </g>
+  <g class="t" font-size="12" font-weight="800" fill="#ffffff" text-anchor="middle">
+    <text x="700" y="124">1</text><text x="700" y="156">2</text><text x="700" y="192">3</text>
+    <text x="700" y="228">4</text><text x="700" y="278">5</text><text x="700" y="334">6</text>
+  </g>
+
+  <!-- 右侧说明 -->
+  <g class="t">
+    <text x="722" y="124" font-size="12.5" font-weight="800" fill="#1e1b2e">品牌与服务状态</text>
+    <text x="722" y="141" font-size="11.5" fill="#64748b">绿点 = 语音识别已就绪；灰点 = 正在加载 / 没装模型</text>
+
+    <text x="722" y="156" font-size="12.5" font-weight="800" fill="#1e1b2e">工具区</text>
+    <text x="722" y="173" font-size="11.5" fill="#64748b">「模型」下载 / 切换模型 · 「配置」打开 config.json · 最小化 · 退出</text>
+
+    <text x="722" y="192" font-size="12.5" font-weight="800" fill="#1e1b2e">运行状态条</text>
+    <text x="722" y="209" font-size="11.5" fill="#64748b">实时列出正在运行的 AI 客户端；「全部关闭」一键关掉它们</text>
+
+    <text x="722" y="228" font-size="12.5" font-weight="800" fill="#1e1b2e">四个大按钮：点谁发谁</text>
+    <text x="722" y="245" font-size="11.5" fill="#64748b">点一下立刻开始听；按钮下会显示 待命 / 正在听… / 已发送</text>
+
+    <text x="722" y="278" font-size="12.5" font-weight="800" fill="#1e1b2e">目标对话标签 +「选对话」小按钮</text>
+    <text x="722" y="295" font-size="11.5" fill="#64748b">蓝色「对话：周报」= 当前固定发给哪个对话（没选就发当前打开的）</text>
+    <text x="722" y="311" font-size="11.5" fill="#64748b">点「选对话」打开面板：点选 / 搜索 / 直接说名字</text>
+
+    <text x="722" y="334" font-size="12.5" font-weight="800" fill="#1e1b2e">底部状态 / 提示行</text>
+    <text x="722" y="351" font-size="11.5" fill="#64748b">识别到的文字、切了哪个对话、发送成败与原因都显示在这里</text>
+    <text x="722" y="367" font-size="11" fill="#94a3b8">例：「已发给 WorkBuddy · 《网申》：帮我写周报」</text>
+  </g>
+
+  <text x="40" y="396" class="t" font-size="12" fill="#94a3b8">提示：按钮、点击位置、会话列表每次现读 config.json / 会话库，改完不用重启；只有顶层 hotkey / node / python / asr 需要重启应用。</text>
+</svg>

@@ -1,11 +1,13 @@
 {
   "name": "mouth-is-all-you-need",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Mouth is all you need：解放双手，只用嘴巴调度你的 AI —— 本地离线语音识别 + 语音选对话 + 自动送达本机 AI 客户端的桌面悬浮小窗",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "check": "node --check main.js && node --check preload.js && node --check renderer/app.js && node --check lib/session_match.js && node --check lib/cdp_switch.js && node --check lib/models_catalog.js && node --check lib/model_download.js && node --check lib/asr-server.js"
+    "check": "node --check main.js && node --check preload.js && node --check renderer/app.js && node --check lib/session_match.js && node --check lib/cdp_switch.js && node --check lib/models_catalog.js && node --check lib/model_download.js && node --check lib/asr-server.js",
+    "dist": "electron-builder --win portable",
+    "distall": "electron-builder --win"
   },
   "keywords": [
     "voice",
@@ -24,7 +26,8 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "electron": "^33.4.11"
+    "electron": "^33.4.11",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "pinyin-pro": "^3.29.5",

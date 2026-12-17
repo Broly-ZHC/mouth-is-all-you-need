@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-label="语音指令路由流程图：新开对话 / 选对话 / 普通消息分别怎么走">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ec4899"/>
+      <stop offset="1" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,1 L8,5 L0,9 z" fill="#c084fc"/>
+    </marker>
+    <marker id="arg" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,1 L8,5 L0,9 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+      .t { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; }
+      .mono { font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="1118" height="618" rx="20" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+
+  <text x="40" y="48" class="t" font-size="19" font-weight="800" fill="#be185d">语音指令怎么走</text>
+  <text x="180" y="48" class="t" font-size="13.5" fill="#94a3b8">点一下大按钮 → 开口第一句决定去向：新开 &gt; 选对话 &gt; 普通消息（认不准就按普通消息，不会乱切）</text>
+
+  <!-- 步骤 1：点大按钮 -->
+  <rect x="40" y="72" width="260" height="56" rx="14" fill="url(#g1)"/>
+  <text x="58" y="96" class="t" font-size="14.5" font-weight="800" fill="#ffffff">① 点一下大按钮，开口说话</text>
+  <text x="58" y="116" class="t" font-size="11.5" fill="#fce7f3">停顿约 1.5 秒自动结束，再点一下也能结束</text>
+
+  <!-- 步骤 2：识别 -->
+  <rect x="40" y="148" width="260" height="52" rx="14" fill="#ffffff" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="58" y="170" class="t" font-size="14" font-weight="800" fill="#1e1b2e">② 本地离线识别成文字</text>
+  <text x="58" y="189" class="t" font-size="11.5" fill="#64748b">录音不保存、不上传；不调用任何 AI API</text>
+
+  <!-- 步骤 3：分流 -->
+  <rect x="40" y="220" width="260" height="52" rx="14" fill="#fdf2f8" stroke="#f9a8d4" stroke-width="1.5"/>
+  <text x="58" y="242" class="t" font-size="14" font-weight="800" fill="#be185d">③ 看句首第一句话属于哪类</text>
+  <text x="58" y="261" class="t" font-size="11.5" fill="#9d5c85">按 1 新开 → 2 选对话 → 3 其他 的顺序判断</text>
+
+  <line x1="170" y1="128" x2="170" y2="146" stroke="#94a3b8" stroke-width="2" marker-end="url(#arg)"/>
+  <line x1="170" y1="200" x2="170" y2="218" stroke="#94a3b8" stroke-width="2" marker-end="url(#arg)"/>
+
+  <!-- 分流总线 -->
+  <path d="M300,246 H336 V480" fill="none" stroke="#c084fc" stroke-width="2"/>
+  <line x1="336" y1="228" x2="374" y2="228" stroke="#c084fc" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="336" y1="360" x2="374" y2="360" stroke="#c084fc" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="336" y1="480" x2="374" y2="480" stroke="#c084fc" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M336,246 V228" fill="none" stroke="#c084fc" stroke-width="2"/>
+
+  <!-- 分支 1：新开 -->
+  <rect x="380" y="168" width="350" height="118" rx="14" fill="#ffffff" stroke="#f0cfe3" stroke-width="1.5"/>
+  <rect x="394" y="180" width="58" height="20" rx="10" fill="#fdf2f8" stroke="#f9a8d4"/>
+  <text x="423" y="194" class="t" font-size="10.5" font-weight="700" fill="#be185d" text-anchor="middle">优先级 1</text>
+  <text x="462" y="196" class="t" font-size="15" font-weight="800" fill="#1e1b2e">「新开…」—— 先新建，再发送</text>
+  <text x="396" y="222" class="t" font-size="11.5" fill="#475569">新开/新建/重开 + 对话/会话：客户端先新建对话，</text>
+  <text x="396" y="240" class="t" font-size="11.5" fill="#475569">再把剩下的正文发出去</text>
+  <text x="396" y="260" class="t" font-size="11.5" fill="#475569">只说了「新开一个对话」：停在输入框，下一句发进新对话</text>
+  <text x="396" y="278" class="t" font-size="11.5" fill="#475569">新开一个工作空间：弹文件夹框 → WorkBuddy 建分组再发送</text>
+
+  <!-- 分支 2：选对话 -->
+  <rect x="380" y="298" width="350" height="126" rx="14" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <rect x="394" y="310" width="58" height="20" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+  <text x="423" y="324" class="t" font-size="10.5" font-weight="700" fill="#4338ca" text-anchor="middle">优先级 2</text>
+  <text x="462" y="326" class="t" font-size="15" font-weight="800" fill="#1e1b2e">带对话名 —— 自动切过去</text>
+  <text x="396" y="349" class="mono" font-size="10.5" fill="#4f46e5">在XX那个对话里 / 帮我选XX / 切换到XX / 找到XX / 跟XX说</text>
+  <text x="396" y="371" class="t" font-size="11.5" fill="#475569">· 唯一命中 → 切过去，只发剩下正文（没正文就继续听）</text>
+  <text x="396" y="391" class="t" font-size="11.5" fill="#475569">· 多个候选 → 编号列出并自动复听，说「第二个」即可</text>
+  <text x="396" y="411" class="t" font-size="11.5" fill="#475569">· 没匹配到 → 当普通消息，发给已选 / 当前对话</text>
+
+  <!-- 分支 3：普通消息 -->
+  <rect x="380" y="438" width="350" height="84" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <rect x="394" y="450" width="46" height="20" rx="10" fill="#f1f5f9" stroke="#e2e8f0"/>
+  <text x="417" y="464" class="t" font-size="10.5" font-weight="700" fill="#475569" text-anchor="middle">其他</text>
+  <text x="450" y="466" class="t" font-size="15" font-weight="800" fill="#1e1b2e">普通消息 —— 直接发</text>
+  <text x="396" y="490" class="t" font-size="11.5" fill="#475569">发给已选好的对话；没选过就发当前打开的那个对话</text>
+  <text x="396" y="510" class="t" font-size="11.5" fill="#475569">「帮我分析一下这段报错」这类普通句子不会误切</text>
+
+  <!-- 汇合总线到最终动作 -->
+  <path d="M730,228 H756" fill="none" stroke="#c084fc" stroke-width="2"/>
+  <path d="M730,360 H756" fill="none" stroke="#c084fc" stroke-width="2"/>
+  <path d="M730,480 H756" fill="none" stroke="#c084fc" stroke-width="2"/>
+  <path d="M756,228 V522" fill="none" stroke="#c084fc" stroke-width="2"/>
+  <line x1="756" y1="522" x2="756" y2="544" stroke="#c084fc" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- 右侧示例卡 -->
+  <rect x="790" y="120" width="290" height="402" rx="16" fill="#ffffff" stroke="#f0cfe3" stroke-width="1.5"/>
+  <text x="808" y="150" class="t" font-size="15" font-weight="800" fill="#be185d">照着说就行（真实示例）</text>
+  <line x1="808" y1="162" x2="1062" y2="162" stroke="#f3e8f7" stroke-width="1.5"/>
+
+  <text x="808" y="188" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">① 在网申那个对话里，</text>
+  <text x="822" y="206" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">帮我写周报</text>
+  <text x="808" y="224" class="t" font-size="11" fill="#94a3b8">→ 切到「网申」，只发「帮我写周报」</text>
+
+  <text x="808" y="254" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">② 找到神圣套那个对话，</text>
+  <text x="822" y="272" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">帮我问一下射手后期用什么弓</text>
+  <text x="808" y="290" class="t" font-size="11" fill="#94a3b8">→ 找到「神圣套」对话并只发问题正文</text>
+
+  <text x="808" y="320" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">③ 帮我选算法二那个对话</text>
+  <text x="808" y="338" class="t" font-size="11" fill="#94a3b8">→ 只切过去，接着听下一句要发的内容</text>
+
+  <text x="808" y="368" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">④ 新开一个对话，</text>
+  <text x="822" y="386" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">我们来做一个新的问题</text>
+  <text x="808" y="404" class="t" font-size="11" fill="#94a3b8">→ 新建对话并把它作为第一条消息发送</text>
+
+  <text x="808" y="434" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">⑤ 新开一个工作空间，</text>
+  <text x="822" y="452" class="t" font-size="12.5" font-weight="700" fill="#1e1b2e">帮我分析这个项目</text>
+  <text x="808" y="470" class="t" font-size="11" fill="#94a3b8">→ 选文件夹 → WorkBuddy 建分组 → 发送</text>
+
+  <rect x="806" y="484" width="258" height="26" rx="13" fill="#faf5ff" stroke="#e9d5ff"/>
+  <text x="935" y="501" class="t" font-size="10.5" fill="#7c3aed" text-anchor="middle">名字说标题里一小段词就行；有歧义会说「第二个」</text>
+
+  <!-- 最终动作条 -->
+  <rect x="40" y="548" width="1040" height="52" rx="14" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+  <text x="60" y="570" class="t" font-size="12.5" font-weight="800" fill="#4c1d95">最后一步（每条发送路径都走这里）：</text>
+  <text x="60" y="589" class="t" font-size="12.5" fill="#4c1d95">激活客户端窗口 → 点输入框 → 粘贴文字 → 按发送键（默认 Enter）→ 按钮变绿「已发送」；客户端没开就按配置自动启动</text>
+</svg>

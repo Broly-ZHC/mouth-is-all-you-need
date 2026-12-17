@@ -388,9 +388,13 @@ def run_cdp_script(job, extra_args, wait_timeout=45):
     node = job.get("node") or shutil.which("node") or "node"
     script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cdp_switch.js")
     cmd = [node, script] + list(extra_args)
+    env = os.environ.copy()
+    if job.get("node_as_node"):
+        # 打包版没有系统 node：用应用自身的 Electron 以 Node 模式运行 cdp_switch.js
+        env["ELECTRON_RUN_AS_NODE"] = "1"
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=wait_timeout, creationflags=0x08000000)
+                           timeout=wait_timeout, creationflags=0x08000000, env=env)
     except Exception as e:
         return {"ok": False, "error": repr(e)}
     lines = [l for l in (p.stdout or "").strip().splitlines() if l.strip()]

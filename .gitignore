@@ -17,6 +17,11 @@ logs/
 # 本地验证截图（仓库只保留 docs/screenshot-*.png）
 docs/verify-*.png
 
+# 打包产物与随包便携 Python（下载得到，不进仓库；build/icon.* 保留）
+dist/
+build/python/
+build/python-embed.zip
+
 # Python / 临时文件
 __pycache__/
 *.py[cod]

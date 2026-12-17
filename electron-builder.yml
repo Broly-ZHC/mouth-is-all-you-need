@@ -1,0 +1,38 @@
+appId: com.brolyzhc.mouthisallyouneed
+productName: Mouth is all you need
+copyright: Copyright © 2026 Mouth is all you need contributors
+directories:
+  output: dist
+  buildResources: build
+files:
+  - main.js
+  - preload.js
+  - package.json
+  - renderer/**/*
+  - lib/**/*
+  - config.example.json
+  - aliases.example.json
+  - "!lib/**/*.pyc"
+  - "!lib/**/__pycache__/**"
+asar: true
+# 外部 Python 无法读 app.asar：.py 脚本要解包到 app.asar.unpacked；
+# sherpa-onnx 的 .node/.dll 原生模块也必须解包
+asarUnpack:
+  - lib/**/*
+  - node_modules/sherpa-onnx-node/**/*
+  - node_modules/sherpa-onnx-win-x64/**/*
+# 随包附带的便携 Python（跑 deliver.py / wb_sessions.py / close_apps.py 等，小白不用自己装 Python）
+extraResources:
+  - from: build/python
+    to: python
+    filter:
+      - "**/*"
+      - "!**/__pycache__/**"
+win:
+  icon: build/icon.ico
+  target:
+    - target: portable
+      arch: [x64]
+portable:
+  artifactName: "Mouth-is-all-you-need-${version}-portable.exe"
+  requestExecutionLevel: user

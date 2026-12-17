@@ -1,19 +1,38 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, screen, session, shell, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { app, BrowserWindow, globalShortcut, ipcMain, clipboard, screen, session, shell, dialog } = require('electron');
 const { spawn, execFile } = require('child_process');
 const readline = require('readline');
+
+// 打包成 exe（app.asar）后：代码目录只读 → 配置 / 状态 / 别名 / 日志 / 模型放到用户数据目录；
+// Python 脚本需要真实文件路径（app.asar.unpacked）；Node 脚本仍用 asar 路径，用应用自身的 Electron 当 Node 跑。
+const PACKAGED = app.isPackaged;
+const ROOT = __dirname; // 代码目录（打包后可能位于 app.asar 内）
+const ASSET_ROOT = PACKAGED ? ROOT.replace(/app\.asar([\\/]|$)/, 'app.asar.unpacked$1') : ROOT;
+const DATA_ROOT = PACKAGED ? path.join(app.getPath('userData'), 'data') : ROOT;
+if (PACKAGED && !process.env.VH_MODELS_DIR) process.env.VH_MODELS_DIR = path.join(DATA_ROOT, 'models');
+fs.mkdirSync(DATA_ROOT, { recursive: true });
+
 const { matchSessions, parseSelection, looksLikeSelection, parseNewChat } = require('./lib/session_match');
 const { MODELS, MODEL_ROOT, getModel, modelDir, isModelInstalled, totalBytes } = require('./lib/models_catalog');
 const { downloadModel, formatError } = require('./lib/model_download');
 
-const ROOT = __dirname;
-const CONFIG_PATH = path.join(ROOT, 'config.json');
+const CONFIG_PATH = path.join(DATA_ROOT, 'config.json');
 const CONFIG_EXAMPLE = path.join(ROOT, 'config.example.json');
-const LOG_DIR = path.join(ROOT, 'logs');
+const LOG_DIR = path.join(DATA_ROOT, 'logs');
 fs.mkdirSync(LOG_DIR, { recursive: true });
 const LOG_FILE = path.join(LOG_DIR, 'app.log');
+
+// 打包后没有系统 Node / Python：默认用应用自身的 Electron 跑 Node 脚本，用随包附带的便携 Python 跑 .py
+const BUNDLED_PYTHON = PACKAGED ? path.join(process.resourcesPath, 'python', 'python.exe') : '';
+function pyBin() {
+  if (config.python) return config.python;
+  if (BUNDLED_PYTHON && fs.existsSync(BUNDLED_PYTHON)) return BUNDLED_PYTHON;
+  return 'python';
+}
+function nodeBin() { return config.node || (PACKAGED ? process.execPath : 'node'); }
+function pyScript(rel) { return path.join(ASSET_ROOT, rel); } // 交给外部 Python 的脚本要在 app.asar.unpacked
 
 function log(...args) {
   const line = `[${new Date().toISOString()}] ` + args.map(a => (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
@@ -87,9 +106,9 @@ function setAsrState(patch) {
 function nodeAsrSpec(model) {
   return {
     engine: 'node', label: model.id, model,
-    bin: config.node || 'node',
+    bin: nodeBin(),
     args: [path.join(ROOT, 'lib', 'asr-server.js'), '--model', modelDir(model)],
-    env: { ...process.env }
+    env: nodeEnv()
   };
 }
 
@@ -105,7 +124,7 @@ function asrSpec() {
   if (!isModelInstalled(model)) return { engine: 'missing', label: model.id, model };
   if (model.engine === 'python') {
     const args = [
-      path.join(ROOT, a.script || 'lib/asr_server.py'),
+      pyScript(a.script || 'lib/asr_server.py'),
       '--model', modelDir(model)
     ];
     if (a.device) args.push('--device', String(a.device));
@@ -114,8 +133,8 @@ function asrSpec() {
     if (a.context) args.push('--context', String(a.context));
     return {
       engine: 'python', label: model.id, model,
-      bin: a.python || config.python || 'python', args,
-      env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' }
+      bin: a.python || pyBin(), args,
+      env: cleanEnv({ PYTHONIOENCODING: 'utf-8', PYTHONUNBUFFERED: '1' })
     };
   }
   return nodeAsrSpec(model);
@@ -145,7 +164,7 @@ function spawnAsr() {
     log('ASR not started', spec.fallbackFrom ? 'fallback_unavailable' : 'model_not_installed', model && model.id);
     return;
   }
-  const child = spawn(spec.bin, spec.args, { cwd: ROOT, env: spec.env });
+  const child = spawn(spec.bin, spec.args, { cwd: DATA_ROOT, env: spec.env });
   asr = child;
   setAsrState({ status: 'loading', model: spec.model.id, engine: spec.engine, fallback: !!spec.fallbackFrom, error: '' });
   log('ASR spawn', spec.label, spec.bin, 'pid', child.pid);
@@ -242,13 +261,18 @@ async function asrRecognize(b64) {
 }
 
 function cleanEnv(extra) {
-  const e = { ...process.env, ...(extra || {}) };
+  const e = { ...process.env };
   delete e.ELECTRON_RUN_AS_NODE; // 避免子 Electron 客户端被当成 node 脚本直接退出
-  return e;
+  return Object.assign(e, extra || {});
+}
+// 跑 Node 脚本的环境：打包后没有系统 node，用应用自身的 Electron（带 ELECTRON_RUN_AS_NODE=1）当 Node
+function nodeEnv(extra) {
+  if (!config.node && PACKAGED) return cleanEnv(Object.assign({ ELECTRON_RUN_AS_NODE: '1' }, extra || {}));
+  return cleanEnv(extra);
 }
 
 // ---------- 目标对话（state.json）：哪个按钮发给哪个对话 ----------
-const STATE_PATH = path.join(ROOT, 'state.json');
+const STATE_PATH = path.join(DATA_ROOT, 'state.json');
 function loadState() {
   try { return JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) || {}; }
   catch (_) { return {}; }
@@ -263,7 +287,7 @@ function getTargets() {
 
 // ---------- 对话别名（aliases.json）：语音选对话时优先按别名匹配 ----------
 // 结构：{ "workbuddy": { "<sessionId>": "别名" }, "doubao": { ... }, ... }
-const ALIASES_PATH = path.join(ROOT, 'aliases.json');
+const ALIASES_PATH = path.join(DATA_ROOT, 'aliases.json');
 function loadAliases() {
   try {
     const a = JSON.parse(fs.readFileSync(ALIASES_PATH, 'utf8'));
@@ -316,20 +340,20 @@ function listSessions(appId) {
     const mode = target && target.sessions;
     let bin, args, env;
     if (mode === 'workbuddy') {
-      bin = config.python || 'python';
-      args = [path.join(ROOT, 'lib', 'wb_sessions.py'), '--limit=80'];
+      bin = pyBin();
+      args = [pyScript('lib/wb_sessions.py'), '--limit=80'];
       env = cleanEnv({ PYTHONIOENCODING: 'utf-8' });
     } else if (mode === 'dsh') {
-      bin = config.node || 'node';
+      bin = nodeBin();
       args = [path.join(ROOT, 'lib', 'dsh_sessions.js'), '--limit=80'];
-      env = cleanEnv();
+      env = nodeEnv();
     } else if (mode === 'antigravity') {
-      bin = config.python || 'python';
-      args = [path.join(ROOT, 'lib', 'agy_sessions.py'), '--limit=80'];
+      bin = pyBin();
+      args = [pyScript('lib/agy_sessions.py'), '--limit=80'];
       env = cleanEnv({ PYTHONIOENCODING: 'utf-8' });
     } else if (mode === 'doubao') {
       // 豆包：侧栏会话从本机调试端口（CDP）读；没开调试端口时会先按 launch_args 带参数重开一次
-      bin = config.node || 'node';
+      bin = nodeBin();
       args = [
         path.join(ROOT, 'lib', 'db_sessions.js'),
         '--port', String(target.cdp_port || 9335),
@@ -337,14 +361,14 @@ function listSessions(appId) {
         '--ensure',
         '--launch', String(target.launch || ''),
         '--launch-args', JSON.stringify(target.launch_args || []),
-        '--python', String(config.python || 'python'),
+        '--python', String(pyBin()),
         '--proc', String(target.proc || 'Doubao.exe')
       ];
-      env = cleanEnv();
+      env = nodeEnv();
     } else {
       return resolve({ ok: true, sessions: [], supported: false });
     }
-    const child = spawn(bin, args, { cwd: ROOT, env });
+    const child = spawn(bin, args, { cwd: DATA_ROOT, env });
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d.toString('utf8')));
     child.stderr.on('data', (d) => (err += d.toString('utf8')));
@@ -376,7 +400,7 @@ function deliverToApp(appId, text, target, opts) {
       launch_args: targetCfg.launch_args || [],
       launch_env: targetCfg.launch_env || null,
       click: targetCfg.click, send_key: targetCfg.send_key, settle_ms: targetCfg.settle_ms,
-      text: text, node: config.node || ''
+      text: text, node: nodeBin(), node_as_node: (!config.node && PACKAGED)
     };
     if (target && target.sessionId) {
       if (targetCfg.sessions === 'workbuddy') {
@@ -444,9 +468,9 @@ function deliverToApp(appId, text, target, opts) {
       if (job.new_chat) job.nav_wait_ms = targetCfg.nav_wait_ms || 1200;
     }
     fs.writeFileSync(jobPath, JSON.stringify(job), 'utf8');
-    const py = config.python || 'python';
-    const script = path.join(ROOT, 'lib', 'deliver.py');
-    const child = spawn(py, [script, jobPath], { cwd: ROOT, env: cleanEnv({ PYTHONIOENCODING: 'utf-8' }) });
+    const py = pyBin();
+    const script = pyScript('lib/deliver.py');
+    const child = spawn(py, [script, jobPath], { cwd: DATA_ROOT, env: cleanEnv({ PYTHONIOENCODING: 'utf-8' }) });
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d.toString('utf8')));
     child.stderr.on('data', (d) => (err += d.toString('utf8')));
@@ -468,10 +492,10 @@ function closeAllApps() {
     const targets = apps.filter((a) => a.closable !== false && a.proc);
     const procs = [...new Set(targets.map((a) => a.proc))];
     if (!procs.length) return resolve({ ok: true, closed: [], failed: [] });
-    const py = config.python || 'python';
-    const script = path.join(ROOT, 'lib', 'close_apps.py');
+    const py = pyBin();
+    const script = pyScript('lib/close_apps.py');
     const child = spawn(py, [script, JSON.stringify(procs)], {
-      cwd: ROOT, env: cleanEnv({ PYTHONIOENCODING: 'utf-8' })
+      cwd: DATA_ROOT, env: cleanEnv({ PYTHONIOENCODING: 'utf-8' })
     });
     let out = '', err = '';
     child.stdout.on('data', (d) => (out += d.toString('utf8')));
