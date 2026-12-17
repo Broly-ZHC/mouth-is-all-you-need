@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('voicehub', {
   closeAll: () => ipcRenderer.invoke('apps:close-all'),
   listSessions: (appId) => ipcRenderer.invoke('sessions:list', { appId }),
   matchSession: (appId, text, sessions) => ipcRenderer.invoke('sessions:match', { appId, text, sessions }),
+  parseSelection: (appId, text) => ipcRenderer.invoke('sessions:prefix', { appId, text }),
   getAliases: () => ipcRenderer.invoke('aliases:get'),
   getTargets: () => ipcRenderer.invoke('targets:get'),
   setTarget: (appId, target) => ipcRenderer.invoke('target:set', { appId, target }),

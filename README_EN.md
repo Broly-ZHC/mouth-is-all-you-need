@@ -60,7 +60,7 @@ You probably have four AIs open on your desktop: WorkBuddy, Doubao (豆包), Dee
 - **Four big buttons, one for each AI** — `WorkBuddy`, `豆包` (Doubao), `DeepSeek`, `Gemini` (Antigravity). Click to start listening; recording stops automatically after ~1.5 s of silence (or click again).
 - **Local, offline speech recognition** — ships with the lightweight SenseVoice model (~229 MB, CPU-only); switch to Qwen3-ASR 0.6B / 1.7B on GPU for much better accuracy on proper nouns and mixed Chinese/English. Audio is never stored or uploaded.
 - **Models downloaded on demand, never bundled** — open **「模型」 (Models)** at the top right, pick **Light / Medium / Large**, click **「下载」 (Download)** (mirror + fallback, parallel chunks, resumable, cancellable), then **「使用」 (Use)** to switch and restart the recognizer.
-- **Pick a conversation by voice** — click **「选对话」 (Select chat)**, and just say the chat title or alias (e.g. “网申”, “流星雨”). Matching is local, fuzzy and pinyin-tolerant. A confident match switches immediately and starts listening for the message; ambiguous matches are listed with numbers and re-prompted, so you can just say “第二个” (the second one).
+- **Pick a conversation by voice (no extra button needed)** — click a big button and start your sentence with the chat: “在网申那个对话里，帮我写周报” (“in the 网申 chat, help me write the weekly report”), “帮我选算法二那个对话” (“pick the 算法二 chat”), “切换到代码仓库，看下报错” (“switch to 代码仓库 and look at this error”). It switches to that chat and sends only the rest of the sentence; if you only named a chat, it switches and keeps listening for the message. Ambiguous names are listed with numbers and re-prompted, so you can just say “第二个” (the second one). Click 「选对话」 when you prefer to browse or search manually.
 - **Conversation aliases** — give each chat a short, easy-to-say alias in `aliases.json`. Aliases, full titles and fragments all match, and edits take effect without restarting.
 - **Close everything at once** — the status bar shows which clients are running; **「全部关闭」 (Close all)** shuts them down cleanly (graceful exit first, then process tree).
 - **Floating window** — frameless, always on top, global hotkey `Ctrl+Alt+Space` to hide / show. Buttons, click positions and session lists are re-read every time, so most config edits need no restart.
@@ -99,9 +99,9 @@ You probably have four AIs open on your desktop: WorkBuddy, Doubao (豆包), Dee
   <img src="docs/flow.svg" alt="Workflow" width="100%">
 </p>
 
-1. **Speak** — click a big button and talk (goes to the selected chat, or the currently open chat if none is selected), or click 「选对话」 and say a chat name / alias first.
+1. **Speak** — click a big button and talk (e.g. “在网申那个对话里，帮我写周报”); you can name the chat at the start of the sentence, and it switches to that chat and sends only the rest. Saying only “帮我选网申那个对话” switches the target and keeps listening for the message; without a chat name it goes to the selected chat or the currently open one.
 2. **Recognize** — a local recognizer subprocess turns the recording into text (SenseVoice via Node, Qwen3-ASR via Python).
-3. **Match** — when picking a chat, the local matcher finds the target by alias, title and pinyin; skipped when you talk directly to a button.
+3. **Match** — if the sentence starts with a chat-selection phrase, the local matcher finds the target by alias, title and pinyin; ambiguous matches are numbered and re-prompted. Plain messages skip this step.
 4. **Deliver** — bring the target client to the foreground → click its input box → paste the text → press the send key (default `Enter`). If the client isn't running, it is launched from your config.
 5. **Done** — the button flashes green with 「已发送」 (sent); details go to `logs/app.log`.
 
@@ -139,7 +139,7 @@ After launching:
 2. Click **「模型」 (Models)** at the top right:
    - Easiest start: click **「下载」** next to **Light SenseVoice-Small** (~229 MB), then **「使用」 (Use)**;
    - Better accuracy: set up the optional Python environment first (below), then download **Medium** or **Large** and click 「使用」.
-3. Click a big button and talk, or click 「选对话」 and say a chat name.
+3. Click a big button and talk: start your sentence with the chat if you want (e.g. “在网申那个对话里，帮我写周报”); or click 「选对话」 inside the button to pick a chat first.
 
 > You never download models by hand or touch `models/` — file lists, exact byte sizes, and both mirror and official URLs are defined in `lib/models_catalog.js` (pinned to specific commits).
 
@@ -196,6 +196,22 @@ Point `asr.python` in `config.json` at that interpreter (once; switching between
 - Model loading takes from tens of seconds to about a minute; speaking during that window waits for readiness (up to 75 s). The recognizer restarts automatically if it exits unexpectedly.
 
 ## 🗣️ Picking a Chat by Voice
+
+### The easiest way: click a big button and name the chat first
+
+No small button, no manual switching. Click a big button (e.g. WorkBuddy) and just say:
+
+| What you say | What happens |
+|---|---|
+| `在网申那个对话里，帮我写周报` | switches to 网申 and sends only “帮我写周报” |
+| `帮我选算法二那个对话` / `切换到算法二，看下这个报错` | switches to the target chat; if you only named a chat, it keeps listening for the message |
+| `跟网申说：你好` / `网申那个对话，帮我改一下简历` | switches to the target and sends the text after it |
+| `在算法那个对话里，帮我分析一下` | ambiguous name: only numbered candidates are shown and it re-listens; say “第二个” or click one, and “帮我分析一下” is sent automatically |
+
+- Only **explicit selection phrases** such as “在XX那个对话里 / 帮我选XX / 切换到XX / 跟XX说” trigger this; ordinary sentences (“在网申系统里加个功能”, “帮我写一段自我介绍”) are sent as-is and never steal your message.
+- Matching still uses aliases, titles and pinyin tolerance; the chosen chat is saved to `state.json` and shown on the button as `对话：<alias or title>`.
+
+### Or use the 「选对话」 panel (click / search / speak)
 
 Click the small **「选对话」 (Select chat)** button inside a big button (or right-click the big button). The panel opens and **starts listening immediately**:
 

@@ -20,7 +20,8 @@ let picker = {
   options: [],
   loading: false,
   filterIds: null, // 语音匹配出多个候选时，只显示这些对话（按匹配分数排序）
-  numbered: false
+  numbered: false,
+  pendingText: null // 开头说“在XX对话里，…”时已说出的正文；选完对话直接发送
 };
 let state = {
   listening: false,
@@ -40,7 +41,7 @@ let state = {
 };
 
 const $ = (id) => document.getElementById(id);
-const DEFAULT_HINT = '点大按钮说话；点「选对话」后直接说名字或点选';
+const DEFAULT_HINT = '点大按钮直接说；开头说「在XX对话里」「帮我选XX」会自动切对话';
 const DEFAULT_PK_FOOT = '说出对话名或别名（如「网申」），也可以 ↑↓ 选择 · Enter 确认 · Esc 返回';
 const DEFAULT_MD_FOOT = '选一个模型点「下载」（不用提前下好）· 下载完点「使用」切换，识别服务会自动重启';
 
@@ -103,7 +104,7 @@ function buildButtons() {
     b.className = 'app-btn' + (a.sessions ? '' : ' simple');
     b.setAttribute('role', 'button');
     b.title = `${a.name}（${a.proc}）` + (a.sessions
-      ? '\n点大按钮：直接说话（发给已选对话；没选就发给当前打开的对话）\n点里面的「选对话」：先选一个对话'
+      ? '\n点大按钮：直接说话；开头先说「在XX那个对话里，…」「帮我选XX」「切换到XX，…」会自动切对话\n点里面的「选对话」：打开列表点选 / 说名字'
       : '\n点击后直接说话');
     const nm = document.createElement('div');
     nm.className = 'nm';
@@ -268,6 +269,7 @@ async function openPicker(a) {
   picker.options = [];
   picker.filterIds = null;
   picker.numbered = false;
+  picker.pendingText = null;
   $('home').hidden = true;
   $('picker').hidden = false;
   $('pkSearch').value = '';
@@ -299,6 +301,38 @@ async function openPicker(a) {
   }
   if (!picker.filterIds) picker.active = idx;
   renderPicker();
+}
+
+// 大按钮直接说话时，句首选对话有歧义（如“地图”→ 地图标记 / 地图绘制）：只列候选、编号并自动复听，
+// 选完（点选 / 说“第2个” / 说名字）后把开头已经说出的正文（pendingText）直接发出去。
+async function openPrefixCandidates(appId, pre) {
+  const a = apps.find((x) => x.id === appId);
+  if (!a) return;
+  if (modelsPanel.open) closeModels();
+  const cands = (pre.candidates || []).filter((c) => c && c.session);
+  if (!cands.length) return;
+  picker.open = true;
+  picker.app = a;
+  picker.sessions = cands.map((c) => c.session);
+  picker.loading = false;
+  picker.error = '';
+  picker.query = '';
+  picker.filterIds = cands.map((c) => c.id);
+  picker.numbered = true;
+  picker.active = 0;
+  picker.pendingText = String(pre.remainder || '').trim();
+  picker.options = [];
+  $('home').hidden = true;
+  $('picker').hidden = false;
+  $('pkSearch').value = '';
+  $('pkSearch').placeholder = `说序号或对话名…（${a.name}）`;
+  renderPicker();
+  setVoiceBtn(true);
+  window.voicehub.setPickerOpen(true);
+  const names = cands.slice(0, 3).map((c) => aliasOf(appId, c.id) || c.title).join(' / ');
+  const tail = picker.pendingText ? '；选好后自动把剩下的话发出去' : '';
+  setPkFoot(`听到「${pre.name || pre.heard}」→ ${names}：说“第2个”或直接点选${tail}`, 'listening');
+  startListening(appId, null, { purpose: 'select' });
 }
 
 function buildOptions() {
@@ -423,6 +457,7 @@ function closePicker() {
   picker.options = [];
   picker.filterIds = null;
   picker.numbered = false;
+  picker.pendingText = null;
   picker.query = '';
   $('picker').hidden = true;
   $('home').hidden = false;
@@ -436,21 +471,39 @@ function closePicker() {
   updateHomeAsrHint();
 }
 
-// 把选中的目标写进 state.json，并按平时的方式开始听要说的话
-async function applyTargetAndListen(appId, target) {
+function buildTarget(s) {
+  return { sessionId: s.id, title: s.title, project: s.project || '', query: s.query || s.title || '', updated_at: s.updated_at || 0 };
+}
+
+// 只更新目标（写 state.json + 按钮标签），不开始听、不关面板
+async function setTargetOnly(appId, target) {
   if (target && target.sessionId) targets[appId] = target;
   else delete targets[appId];
   updateTargetLabel(appId);
   try { await window.voicehub.setTarget(appId, target || null); } catch (_) {}
+}
+
+// 把选中的目标写进 state.json，并按平时的方式开始听要说的话；
+// pendingText 有值时（开头说“在XX对话里，…”，正文已经说了）直接切过去把这段话发出去。
+async function applyTargetAndListen(appId, target, pendingText) {
+  const rem = String(pendingText || '').trim();
+  await setTargetOnly(appId, target);
   closePicker();
   if (state.listening) abortListening();
+  if (rem) {
+    state.busy = true;
+    const label = target && target.sessionId ? (aliasOf(appId, target.sessionId) || target.title || '对话') : '';
+    setStatus(`已切到 ${appName(appId)}${label ? ' · 《' + label + '》' : ''}：${rem}`);
+    await deliverText(appId, rem, target || null);
+    state.busy = false;
+    return;
+  }
   startListening(appId, target || null, { purpose: 'message' });
 }
 
-async function chooseSessionObj(appId, s) {
+async function chooseSessionObj(appId, s, pendingText) {
   if (!s) return;
-  const target = { sessionId: s.id, title: s.title, project: s.project || '', query: s.query || s.title || '', updated_at: s.updated_at || 0 };
-  await applyTargetAndListen(appId, target);
+  await applyTargetAndListen(appId, buildTarget(s), pendingText);
 }
 
 async function chooseOption(idx) {
@@ -459,13 +512,13 @@ async function chooseOption(idx) {
   const opt = picker.options[idx];
   if (!opt) return;
   const appId = picker.app.id;
+  const pending = picker.pendingText;
   let target = null;
   if (opt.kind === 'session') {
-    const s = opt.session;
-    target = { sessionId: s.id, title: s.title, project: s.project, query: s.query || s.title || '', updated_at: s.updated_at };
+    target = buildTarget(opt.session);
   } else if (opt.kind === 'last') target = targets[appId] || null;
   // “当前对话”= target null
-  await applyTargetAndListen(appId, target);
+  await applyTargetAndListen(appId, target, pending);
 }
 
 async function ensureMic() {
@@ -605,8 +658,11 @@ async function startListening(appId, target, opts) {
     mark(appId, 'listening', '听对话名…');
     setDot('listening');
     setVoiceBtn(true);
+    const hasPending = !!(picker.pendingText && picker.pendingText.trim());
     const hint = (picker.filterIds && picker.filterIds.length)
-      ? '正在听… 说序号（如「第二个」）或另一个对话名；也可以直接点下面'
+      ? (hasPending
+        ? '正在听… 说序号（如「第二个」）或直接点选；选好后自动把剩下的话发出去'
+        : '正在听… 说序号（如「第二个」）或另一个对话名；也可以直接点下面')
       : '正在听… 说出对话名或别名（如「网申」），也可以直接点下面的对话';
     setPkFoot(hint, 'listening');
   } else {
@@ -699,7 +755,47 @@ async function stopListening() {
     return;
   }
 
+  await handleMessageText(appId, text, target);
+  state.busy = false;
+}
+
+// 识别出正文后的处理：句首若是“在XX那个对话里，…/帮我选XX/切换到XX，…”就自动切对话，
+// 剩下的正文照常发送；只说了选对话就把目标切好后继续听内容。
+async function handleMessageText(appId, text, target) {
   setStatus(`识别：${text}`);
+  let sendText = text;
+  let sendTarget = target;
+  // 句首直接说“在XX那个对话里，…”“帮我选XX”“切换到XX，…”：自动切对话，把剩下的正文发出去
+  const appDef = apps.find((x) => x.id === appId);
+  if (appDef && appDef.sessions) {
+    mark(appId, 'busy', '识别对话…');
+    let pre = null;
+    try { pre = await window.voicehub.parseSelection(appId, text); } catch (_) { pre = null; }
+    if (pre && pre.hit && pre.mode === 'direct' && pre.best && pre.best.session) {
+      const t2 = buildTarget(pre.best.session);
+      await setTargetOnly(appId, t2);
+      const label = aliasOf(appId, t2.sessionId) || t2.title || '对话';
+      if (!pre.remainder) {
+        // 只说了选对话：切完继续听要发送的内容
+        state.busy = false;
+        setStatus(`已切到 ${appName(appId)} · 《${label}》：直接说要发送的内容`, 'ok');
+        startListening(appId, t2, { purpose: 'message' });
+        return;
+      }
+      sendText = pre.remainder;
+      sendTarget = t2;
+      setStatus(`听到「${pre.name || ''}」→ 切到《${label}》：${sendText}`);
+    } else if (pre && pre.hit && pre.mode === 'candidates' && pre.candidates && pre.candidates.length) {
+      state.busy = false;
+      await openPrefixCandidates(appId, pre);
+      return;
+    }
+  }
+  await deliverText(appId, sendText, sendTarget);
+  state.busy = false;
+}
+
+async function deliverText(appId, text, target) {
   mark(appId, 'busy', target && target.title ? '切换对话…' : '发送中…');
   let d;
   try { d = await window.voicehub.deliver(appId, text, target); }
@@ -726,7 +822,7 @@ async function stopListening() {
     };
     setStatus('发送失败：' + (map[code] || code), 'err');
   }
-  state.busy = false;
+  return d;
 }
 
 // 语音选对话：识别出的话 → 本地匹配 → 直接切 / 给候选 / 命令
@@ -787,8 +883,8 @@ async function handleSelectText(appId, text) {
       closePicker();
       return;
     }
-    if (res.command === 'current') { await applyTargetAndListen(appId, null); return; }
-    if (res.command === 'latest') { await chooseSessionObj(appId, picker.sessions[0]); return; }
+    if (res.command === 'current') { await applyTargetAndListen(appId, null, picker.pendingText); return; }
+    if (res.command === 'latest') { await chooseSessionObj(appId, picker.sessions[0], picker.pendingText); return; }
   }
 
   if (res.mode === 'ordinal') {
@@ -803,14 +899,14 @@ async function handleSelectText(appId, text) {
   }
 
   if (res.mode === 'direct' && res.best && res.best.session) {
-    await chooseSessionObj(appId, res.best.session);
+    await chooseSessionObj(appId, res.best.session, picker.pendingText);
     return;
   }
 
   if (res.mode === 'candidates' && res.candidates && res.candidates.length) {
     const ids = res.candidates.map((c) => c.id).filter((id) => picker.sessions.some((s) => s.id === id));
     if (ids.length === 1) {
-      await chooseSessionObj(appId, picker.sessions.find((s) => s.id === ids[0]));
+      await chooseSessionObj(appId, picker.sessions.find((s) => s.id === ids[0]), picker.pendingText);
       return;
     }
     picker.filterIds = ids;

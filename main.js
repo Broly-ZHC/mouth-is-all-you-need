@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const { spawn, execFile } = require('child_process');
 const readline = require('readline');
-const { matchSessions } = require('./lib/session_match');
+const { matchSessions, parseSelection, looksLikeSelection } = require('./lib/session_match');
 const { MODELS, MODEL_ROOT, getModel, modelDir, isModelInstalled, totalBytes } = require('./lib/models_catalog');
 const { downloadModel, formatError } = require('./lib/model_download');
 
@@ -277,6 +277,19 @@ function matchSessionForApp(appId, text, sessions) {
   log('session match', appId, JSON.stringify({ heard: res.heard, mode: res.mode, best: res.best ? `${res.best.title}(${res.best.alias || ''}) ${res.best.score.toFixed(2)}` : '', n: res.candidates ? res.candidates.length : 0 }));
   return res;
 }
+// 大按钮直接说话时，句首可能带“在网申那个对话里，…/帮我选算法二/切换到XX”之类的选对话前缀：
+// 先做语法判断，像才去列会话列表（豆包列列表可能要重启一次），再做别名/拼音匹配。
+function selectionForApp(appId, text) {
+  if (!looksLikeSelection(text)) return Promise.resolve({ hit: false });
+  return listSessions(appId).then((r) => {
+    if (!r || !r.ok || !r.sessions || !r.sessions.length) return { hit: false, error: (r && r.error) || 'no_sessions' };
+    const all = loadAliases();
+    const aliases = (all && all[appId]) || {};
+    const res = parseSelection(text, r.sessions, aliases);
+    log('selection prefix', appId, JSON.stringify({ heard: res.heard, hit: res.hit, mode: res.mode, name: res.name, best: res.best ? `${res.best.title}(${res.best.alias || ''}) ${res.best.score.toFixed(2)}` : '', rem: res.remainder, n: res.candidates ? res.candidates.length : 0 }));
+    return res;
+  }).catch((e) => ({ hit: false, error: String((e && e.message) || e) }));
+}
 function setTarget(appId, target) {
   const s = loadState();
   if (!s.targets) s.targets = {};
@@ -537,6 +550,7 @@ if (!gotLock) {
     ipcMain.handle('apps:close-all', () => closeAllApps());
     ipcMain.handle('sessions:list', (e, { appId }) => listSessions(appId));
     ipcMain.handle('sessions:match', (e, { appId, text, sessions }) => matchSessionForApp(appId, text, sessions));
+    ipcMain.handle('sessions:prefix', (e, { appId, text }) => selectionForApp(appId, text));
     ipcMain.handle('aliases:get', () => loadAliases());
 
     // ---------- 语音识别模型：列表 / 应用内下载 / 选择并切换 ----------
